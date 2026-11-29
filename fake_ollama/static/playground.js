@@ -94,6 +94,7 @@
     chat: '聊天 / 文本补全',
     decision: '结构化决策 / Decision',
     motion_generation: '骨骼动作生成',
+    midi_generation: 'MIDI 作曲 / 续写',
     image_generation: '图片生成',
     image_edit: '图片编辑',
     video_generation: '视频生成',
@@ -102,7 +103,7 @@
   };
   const KNOWN_CAPABILITIES = new Set([
     'completion', 'tools', 'vision', 'image_generation', 'image_edit',
-    'video_generation', 'video_understanding', 'h3_context_ir', 'decision', 'ocr', 'motion_generation',
+    'video_generation', 'video_understanding', 'h3_context_ir', 'decision', 'ocr', 'motion_generation', 'midi_generation',
   ]);
   const CONTEXT_THRESHOLD_RATIO = 0.9;
   const DISCOVERY_SCHEMA_VERSION = 1;
@@ -545,6 +546,8 @@
         appendDecisionResultElement(wrap, turn.decision);
       } else if (turn.motion) {
         appendMotionResult(wrap, turn.motion);
+      } else if (turn.midi) {
+        appendMidiResult(wrap, turn.midi);
       } else if (turn.ocr) {
         appendOcrResult(wrap, turn.ocr);
       } else if (turn.media) {
@@ -958,8 +961,11 @@
     const isContextIR = op && op.id === 'h3_context_ir';
     const isDecision = op && op.id === 'decision';
     const isMotion = op && op.id === 'motion_generation';
+    const isMidi = op && op.id === 'midi_generation';
+    $('midiSection').hidden = !isMidi;
+    els.prompt.hidden = Boolean(isMidi);
     const isOcr = Boolean(op && op.ocr_mode);
-    const isMedia = op && !isChatRequest && !isDecision && !isOcr && !isMotion;
+    const isMedia = op && !isChatRequest && !isDecision && !isOcr && !isMotion && !isMidi;
     const usesMediaQueue = operationUsesMediaQueue(op);
     const acceptsUploads = op && (op.accepts_images || op.accepts_videos);
 
@@ -1009,7 +1015,7 @@
       els.dropHint.textContent = '当前格式不支持这些图片。请切回后端原生格式或移除图片；不会自动转换或丢弃。';
     }
     els.chatParams.hidden = !isChatRequest;
-    els.chatParams.closest('.advanced').hidden = Boolean(isDecision || isOcr || isMotion);
+    els.chatParams.closest('.advanced').hidden = Boolean(isDecision || isOcr || isMotion || isMidi);
     els.mediaParams.hidden = !(isMedia || isVideoAnalysis);
     els.ttftMetric.hidden = !isChatRequest;
     els.resultTitle.textContent = isDecision ? '决策结果' : isChat
@@ -1076,6 +1082,10 @@
         els.prompt.placeholder = '留空运行步行样例，或粘贴含 context_poses 和 target_poses 的 JSON';
         els.shortcut.textContent = 'Enter 生成动作 · Ctrl / ⌘ + Enter 换行';
         els.send.textContent = '生成动作 →';
+      }
+      if (isMidi) {
+        els.shortcut.textContent = '返回完整 MIDI 和前 30 秒以内的音色库试听';
+        els.send.textContent = '生成 MIDI →';
       }
     }
     renderOperationParameters(op);
@@ -1395,6 +1405,7 @@
     }
     if (op.ocr_mode) els.answerText.textContent = '正在识别 / 复核…';
     if (op.id === 'motion_generation') els.answerText.textContent = '正在生成骨骼动作…';
+    if (op.id === 'midi_generation') els.answerText.textContent = '正在生成 MIDI…';
     if (op.ocr_mode) els.apiKey.disabled = true;
     els.loadModels.disabled = true;
     els.model.disabled = true;
@@ -2593,6 +2604,54 @@
     els.prompt.focus();
   }
 
+  function updateMidiSource() {
+    const hasFile = Boolean($('midiFile').files?.length);
+    $('midiPrefixControls').hidden = !hasFile;
+    $('midiScoreControls').hidden = hasFile;
+  }
+  $('midiFile').addEventListener('change', updateMidiSource);
+  $('midiClearFile').addEventListener('click', () => { $('midiFile').value = ''; updateMidiSource(); });
+
+  function prepareMidiRequest(op) {
+    const modelId = els.model.value;
+    const file = $('midiFile').files?.[0];
+    const payload = {model: modelId, events: Number($('midiEvents').value), preview: true};
+    if ($('midiSeed').value !== '') payload.seed = Number($('midiSeed').value);
+    if (file) {
+      if (file.size > 262144) throw new Error('起始 MIDI 超过 256 KiB');
+      payload.prefix_events = Number($('midiPrefix').value);
+    } else {
+      const programs = $('midiPrograms').value.trim();
+      if (programs) payload.instruments = programs.split(/[,，\s]+/).map(Number);
+      if ($('midiBpm').value) payload.bpm = Number($('midiBpm').value);
+      if ($('midiDrum').value) payload.drum_kit = Number($('midiDrum').value);
+      if ($('midiMeter').value) payload.meter = $('midiMeter').value;
+      if ($('midiKey').value.trim()) payload.key = $('midiKey').value.trim();
+    }
+    return {modelId, operationId: op.id, payload, file, userMessage: {role: 'user',
+      content: file ? `续写 ${file.name} · 最多 ${payload.events} 个新事件` : `MIDI 作曲 · ${payload.bpm || '自动'} BPM · 最多 ${payload.events} 个事件`}};
+  }
+
+  function appendMidiResult(parent, midi) {
+    const article = document.createElement('article');
+    article.className = 'message assistant';
+    const caption = document.createElement('p');
+    caption.textContent = `${midi.duration_seconds} 秒 · 种子 ${midi.seed} · ${midi.events_generated} 个新事件`;
+    const download = document.createElement('a');
+    download.href = 'data:audio/midi;base64,' + midi.midi_base64;
+    download.download = `${midi.model}-${midi.seed}.mid`;
+    download.textContent = '下载 MIDI';
+    article.append(caption, download);
+    if (midi.preview_wav_base64) {
+      const audio = document.createElement('audio');
+      audio.controls = true;
+      audio.preload = 'none';
+      audio.src = 'data:audio/wav;base64,' + midi.preview_wav_base64;
+      article.append(audio);
+    }
+    parent.append(article);
+  }
+
   function prepareMotionRequest(op) {
     const text = els.prompt.value.trim();
     const input = text ? JSON.parse(text) : {example: 'walk'};
@@ -2675,19 +2734,20 @@
     draw(0);
   }
 
-  async function runMotion(op, plan) {
+  async function runArtifact(op, plan, field) {
+    if (plan.file) plan.payload.midi_base64 = (await readFileAsDataUrl(plan.file)).split(',')[1];
     const response = await fetch(op.endpoint, {
       method: 'POST', headers: authHeaders(true), body: JSON.stringify(plan.payload), signal: state.controller.signal,
     });
     if (!response.ok) throw new Error(await responseError(response));
-    const motion = await response.json();
-    interactionFor(plan.modelId, op.id).turns.push({user: plan.userMessage, motion});
+    const result = await response.json();
+    interactionFor(plan.modelId, op.id).turns.push({user: plan.userMessage, [field]: result});
     els.answer.classList.remove('active');
     renderInteractionHistory();
   }
 
   function requiresPrompt(op) {
-    return op && !op.ocr_mode && !['decision', 'motion_generation'].includes(op.id);
+    return op && !op.ocr_mode && !['decision', 'motion_generation', 'midi_generation'].includes(op.id);
   }
 
   async function runContextIR(op, plan) {
@@ -3394,6 +3454,7 @@
     let plan;
     try {
       if (op.id === 'motion_generation') plan = prepareMotionRequest(op);
+      else if (op.id === 'midi_generation') plan = prepareMidiRequest(op);
       else plan = operationUsesChatEndpoint(op)
         ? prepareChatRequest(op)
         : (op.ocr_mode ? prepareOcrRequest(op) : (op.id === 'decision' ? prepareDecisionRequest(op) : prepareMediaRequest(op)));
@@ -3419,7 +3480,8 @@
       if (operationUsesChatEndpoint(op)) await runChat(op, plan);
       else if (op.ocr_mode) await runOcr(op, plan);
       else if (op.id === 'decision') await runDecision(op, plan);
-      else if (op.id === 'motion_generation') await runMotion(op, plan);
+      else if (op.id === 'motion_generation') await runArtifact(op, plan, 'motion');
+      else if (op.id === 'midi_generation') await runArtifact(op, plan, 'midi');
       else if (op.id === 'h3_context_ir') await runContextIR(op, plan);
       else await runMedia(op, plan);
     } catch (error) {

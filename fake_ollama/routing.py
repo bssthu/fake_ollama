@@ -180,9 +180,12 @@ def _dispatch(
     }:
         raise HTTPException(400, "Decision models use /v1/systemone or /v1/decisions")
     if (request.url.path in {"/api/chat", "/api/generate", "/v1/chat/completions",
-                             "/v1/messages", "/v1/messages/count_tokens"}
-            and settings.profile_for(f"{model}@{backend.name}").capabilities == ["motion_generation"]):
-        raise HTTPException(400, "Motion models use /v1/motions/generations")
+                             "/v1/messages", "/v1/messages/count_tokens"}):
+        capabilities = settings.profile_for(f"{model}@{backend.name}").capabilities
+        if capabilities == ["motion_generation"]:
+            raise HTTPException(400, "Motion models use /v1/motions/generations")
+        if capabilities == ["midi_generation"]:
+            raise HTTPException(400, "MIDI models use /v1/midi/generations")
     metrics: Optional[RequestMetrics] = getattr(
         request.app.state, "request_metrics", None
     )
@@ -337,6 +340,7 @@ _API_ONLY_PATH_PREFIXES = (
     "/v1/images",
     "/v1/videos",
     "/v1/motions",
+    "/v1/midi",
     "/v1/systemone",
     "/v1/decisions",
 )
@@ -391,6 +395,8 @@ def _request_surface(path: str) -> str:
             return "decisions"
         if path.startswith("/v1/images"):
             return "images"
+        if path.startswith("/v1/midi"):
+            return "midi"
         if path.startswith("/v1/motions"):
             return "motions"
         if path.startswith("/v1/videos"):
@@ -595,7 +601,7 @@ def _install_port_router(app: FastAPI) -> None:
                 if path == "/":
                     return _finish(RedirectResponse("/playground/"))
                 playground_media = _has_path_prefix(
-                    path, ("/v1/images", "/v1/videos", "/v1/motions", "/v1/systemone", "/v1/decisions")
+                    path, ("/v1/images", "/v1/videos", "/v1/motions", "/v1/midi", "/v1/systemone", "/v1/decisions")
                 )
                 model_discovery = _has_path_prefix(path, ("/v1/models",))
                 if (

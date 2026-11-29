@@ -1,0 +1,92 @@
+{
+  "generic_openai_targets": [
+    {
+      "name": "skytnt-midi-base-local",
+      "models": [
+        "skytnt-midi-base"
+      ],
+      "base_url": "http://127.0.0.1:21487",
+      "cwd": "J:/Projects/LLM_Models/SkyTNT-MIDI",
+      "start_command": ".venv\\Scripts\\python.exe -u I:/Projects/fake_ollama/services/skytnt_midi/adapter.py --variant base --port 21487",
+      "auto_start": true,
+      "startup_timeout_seconds": 180,
+      "request_read_timeout_seconds": 600,
+      "idle_timeout_seconds": 300,
+      "max_concurrent_requests": 1
+    },
+    {
+      "name": "skytnt-midi-touhou-local",
+      "models": [
+        "skytnt-midi-touhou"
+      ],
+      "base_url": "http://127.0.0.1:21488",
+      "cwd": "J:/Projects/LLM_Models/SkyTNT-MIDI",
+      "start_command": ".venv\\Scripts\\python.exe -u I:/Projects/fake_ollama/services/skytnt_midi/adapter.py --variant touhou --port 21488",
+      "auto_start": true,
+      "startup_timeout_seconds": 180,
+      "request_read_timeout_seconds": 600,
+      "idle_timeout_seconds": 300,
+      "max_concurrent_requests": 1
+    },
+    {
+      "name": "skytnt-midi-jpop-local",
+      "models": [
+        "skytnt-midi-jpop"
+      ],
+      "base_url": "http://127.0.0.1:21489",
+      "cwd": "J:/Projects/LLM_Models/SkyTNT-MIDI",
+      "start_command": ".venv\\Scripts\\python.exe -u I:/Projects/fake_ollama/services/skytnt_midi/adapter.py --variant jpop --port 21489",
+      "auto_start": true,
+      "startup_timeout_seconds": 180,
+      "request_read_timeout_seconds": 600,
+      "idle_timeout_seconds": 300,
+      "max_concurrent_requests": 1
+    }
+  ],
+  "model_profiles": [
+    {
+      "model": "skytnt-midi-base",
+      "target": "skytnt-midi-base-local",
+      "capabilities": [
+        "midi_generation"
+      ],
+      "estimated_vram_gb": 3,
+      "estimated_memory_gb": 3
+    },
+    {
+      "model": "skytnt-midi-touhou",
+      "target": "skytnt-midi-touhou-local",
+      "capabilities": [
+        "midi_generation"
+      ],
+      "estimated_vram_gb": 3,
+      "estimated_memory_gb": 3
+    },
+    {
+      "model": "skytnt-midi-jpop",
+      "target": "skytnt-midi-jpop-local",
+      "capabilities": [
+        "midi_generation"
+      ],
+      "estimated_vram_gb": 3,
+      "estimated_memory_gb": 3
+    }
+  ],
+  "exposed_models": [
+    {
+      "model": "skytnt-midi-base",
+      "target": "skytnt-midi-base-local",
+      "alias": "skytnt-midi-base"
+    },
+    {
+      "model": "skytnt-midi-touhou",
+      "target": "skytnt-midi-touhou-local",
+      "alias": "skytnt-midi-touhou"
+    },
+    {
+      "model": "skytnt-midi-jpop",
+      "target": "skytnt-midi-jpop-local",
+      "alias": "skytnt-midi-jpop"
+    }
+  ]
+}

@@ -122,6 +122,11 @@ def _playground_model_entry(
                 "tool_calling": "tools" in capability_set,
             }
         )
+    if "midi_generation" in capability_set and isinstance(source, GenericOpenAITarget):
+        operations.append({
+            "id": "midi_generation", "endpoint": "/v1/midi/generations",
+            "stream": False, "history_mode": "single_turn", "parameters": [],
+        })
     if "motion_generation" in capability_set and isinstance(source, GenericOpenAITarget):
         operations.append({
             "id": "motion_generation", "endpoint": "/v1/motions/generations",

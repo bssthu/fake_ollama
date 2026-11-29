@@ -146,6 +146,20 @@
           <div class="help">请上传或粘贴一个文字、公式或表格区域。Jev 评分表示图文一致性；表格分数偏低，不宜直接套用文字阈值。</div>
         </section>
 
+        <section id="midiSection" class="decision-section" hidden aria-label="MIDI 作曲">
+          <div class="section-title"><h2>MIDI 作曲</h2></div>
+          <div class="field"><label for="midiFile">续写已有 MIDI（可选，最多 256 KiB）</label><input id="midiFile" type="file" accept=".mid,.midi,audio/midi"></div>
+          <div id="midiPrefixControls" class="field" hidden><label for="midiPrefix">取开头多少个事件作为动机</label><input id="midiPrefix" type="number" min="1" max="2047" value="512"><button type="button" id="midiClearFile">移除 MIDI</button></div>
+          <div id="midiScoreControls">
+            <div class="field"><label for="midiPrograms">GM 乐器编号（0–127，用逗号分隔）</label><input id="midiPrograms" value="0,46,48" placeholder="例如 0 钢琴、8 钢片琴、46 竖琴、48 弦乐"></div>
+            <div class="field"><label for="midiDrum">鼓组编号（留空由模型决定）</label><input id="midiDrum" type="number" min="0" max="127" placeholder="0 标准鼓组"></div>
+            <div class="field"><label for="midiBpm">速度 BPM</label><input id="midiBpm" type="number" min="30" max="255" placeholder="自动"></div>
+            <div class="field"><label for="midiKey">调号</label><input id="midiKey" placeholder="例如 C、Dm、F#"></div>
+            <div class="field"><label for="midiMeter">拍号</label><select id="midiMeter"><option value="">自动</option><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option><option>7/8</option></select></div>
+          </div>
+          <div class="field"><label for="midiEvents">最多新生成的 MIDI 事件数</label><input id="midiEvents" type="number" min="8" max="2048" value="256"></div>
+          <div class="field"><label for="midiSeed">随机种子</label><input id="midiSeed" type="number" min="0" max="4294967295" placeholder="自动"></div>
+        </section>
         <section id="decisionSection" class="decision-section" hidden aria-label="决策请求">
           <div class="section-title"><h2>结构化决策</h2><span class="help">独立请求</span></div>
           <div class="field">
