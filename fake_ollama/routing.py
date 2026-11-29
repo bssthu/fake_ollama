@@ -186,6 +186,8 @@ def _dispatch(
             raise HTTPException(400, "Motion models use /v1/motions/generations")
         if capabilities == ["midi_generation"]:
             raise HTTPException(400, "MIDI models use /v1/midi/generations")
+        if capabilities == ["music_generation"]:
+            raise HTTPException(400, "Music models use /v1/music/generations")
     metrics: Optional[RequestMetrics] = getattr(
         request.app.state, "request_metrics", None
     )
@@ -341,6 +343,7 @@ _API_ONLY_PATH_PREFIXES = (
     "/v1/videos",
     "/v1/motions",
     "/v1/midi",
+    "/v1/music",
     "/v1/systemone",
     "/v1/decisions",
 )
@@ -397,6 +400,8 @@ def _request_surface(path: str) -> str:
             return "images"
         if path.startswith("/v1/midi"):
             return "midi"
+        if path.startswith("/v1/music"):
+            return "music"
         if path.startswith("/v1/motions"):
             return "motions"
         if path.startswith("/v1/videos"):
@@ -601,7 +606,7 @@ def _install_port_router(app: FastAPI) -> None:
                 if path == "/":
                     return _finish(RedirectResponse("/playground/"))
                 playground_media = _has_path_prefix(
-                    path, ("/v1/images", "/v1/videos", "/v1/motions", "/v1/midi", "/v1/systemone", "/v1/decisions")
+                    path, ("/v1/images", "/v1/videos", "/v1/motions", "/v1/midi", "/v1/music", "/v1/systemone", "/v1/decisions")
                 )
                 model_discovery = _has_path_prefix(path, ("/v1/models",))
                 if (

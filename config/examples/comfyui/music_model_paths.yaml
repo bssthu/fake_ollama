@@ -1,0 +1,8 @@
+ace_step:
+  base_path: C:/path/to/ACE-Step-1.5
+  checkpoints: checkpoints
+minimax_music:
+  base_path: C:/path/to/MiniMax-Music-3
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae

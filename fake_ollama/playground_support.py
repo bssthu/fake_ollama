@@ -10,6 +10,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from .config import ComfyUITarget, DecisionTarget, GenericOpenAITarget, H3ContextIRProfile, H3ContextIRProvider, Settings, outbound_cycle_headers
 from .media_operations import describe_comfyui_operation
+from .comfyui_presets import music_preset
 from .routing import (
     _listener_name,
     _profile_for_public_id,
@@ -122,6 +123,14 @@ def _playground_model_entry(
                 "tool_calling": "tools" in capability_set,
             }
         )
+    music = music_preset(source.preset) if isinstance(source, ComfyUITarget) else None
+    if "music_generation" in capability_set and music:
+        operations.append({
+            "id": "music_generation", "endpoint": "/v1/music/generations",
+            "stream": False, "history_mode": "single_turn", "parameters": [],
+            "accepts_reference_audio": music.cover is not None,
+            "duration_is_maximum": source.preset == "minimax_music_3",
+        })
     if "midi_generation" in capability_set and isinstance(source, GenericOpenAITarget):
         operations.append({
             "id": "midi_generation", "endpoint": "/v1/midi/generations",

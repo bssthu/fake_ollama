@@ -146,6 +146,17 @@
           <div class="help">请上传或粘贴一个文字、公式或表格区域。Jev 评分表示图文一致性；表格分数偏低，不宜直接套用文字阈值。</div>
         </section>
 
+        <section id="musicSection" class="decision-section" hidden aria-label="音乐生成">
+          <div class="field"><label id="musicDurationLabel" for="musicDuration">时长（秒）</label><input id="musicDuration" type="number" min="1" max="180" step="0.1" value="30"></div>
+          <div class="field"><label for="musicSeed">随机种子</label><input id="musicSeed" type="number" min="0" max="9007199254740991" placeholder="自动"></div>
+          <div class="field"><label for="musicLyrics">歌词或段落标签</label><textarea id="musicLyrics" rows="3" placeholder="[Instrumental]"></textarea></div>
+          <div id="musicAceControls">
+            <div class="field"><label for="musicBpm">速度 BPM</label><input id="musicBpm" type="number" min="10" max="300" value="120"></div>
+            <div class="field"><label for="musicMeter">每小节拍数</label><select id="musicMeter"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></div>
+            <div class="field"><label for="musicKey">调性</label><input id="musicKey" value="C major" placeholder="例如 B minor"></div>
+            <div class="field"><label for="musicReference">改编参考音频（可选，PCM WAV 或 FLAC，最多 180 秒 / 48 MiB）</label><input id="musicReference" type="file" accept=".wav,.flac"><button id="musicClearFile" type="button" hidden>移除参考音频</button></div>
+          </div>
+        </section>
         <section id="midiSection" class="decision-section" hidden aria-label="MIDI 作曲">
           <div class="section-title"><h2>MIDI 作曲</h2></div>
           <div class="field"><label for="midiFile">续写已有 MIDI（可选，最多 256 KiB）</label><input id="midiFile" type="file" accept=".mid,.midi,audio/midi"></div>

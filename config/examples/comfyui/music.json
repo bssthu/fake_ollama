@@ -1,0 +1,71 @@
+{
+  "comfyui_targets": [
+    {
+      "name": "ace-step-1.5-comfyui",
+      "model": "ace-step-1.5",
+      "preset": "ace_step_1_5",
+      "base_url": "http://127.0.0.1:21493",
+      "auto_start": true,
+      "cwd": "C:/path/to/ComfyUI",
+      "start_command": "\"C:/path/to/python.exe\" -s main.py --listen 127.0.0.1 --port 21493 --base-directory \"C:/path/to/runtime/music\" --disable-all-custom-nodes --offline --extra-model-paths-config \"C:/path/to/music_model_paths.yaml\"",
+      "output_prefix": "music/ace-step-1.5",
+      "idle_timeout_seconds": 300,
+      "startup_timeout_seconds": 180,
+      "prompt_timeout_seconds": 1800
+    },
+    {
+      "name": "minimax-music-3-comfyui",
+      "model": "minimax-music-3",
+      "preset": "minimax_music_3",
+      "base_url": "http://127.0.0.1:21493",
+      "auto_start": true,
+      "cwd": "C:/path/to/ComfyUI",
+      "start_command": "\"C:/path/to/python.exe\" -s main.py --listen 127.0.0.1 --port 21493 --base-directory \"C:/path/to/runtime/music\" --disable-all-custom-nodes --offline --extra-model-paths-config \"C:/path/to/music_model_paths.yaml\"",
+      "output_prefix": "music/minimax-music-3",
+      "idle_timeout_seconds": 300,
+      "startup_timeout_seconds": 180,
+      "prompt_timeout_seconds": 1800
+    }
+  ],
+  "model_profiles": [
+    {
+      "model": "ace-step-1.5",
+      "target": "ace-step-1.5-comfyui",
+      "capabilities": [
+        "music_generation"
+      ],
+      "estimated_vram_gb": 10,
+      "estimated_memory_gb": 12,
+      "exclusive_gpu": true,
+      "vram_cleanup_policy": "adaptive"
+    },
+    {
+      "model": "minimax-music-3",
+      "target": "minimax-music-3-comfyui",
+      "capabilities": [
+        "music_generation"
+      ],
+      "estimated_vram_gb": 14,
+      "estimated_memory_gb": 18,
+      "exclusive_gpu": true,
+      "vram_cleanup_policy": "adaptive"
+    }
+  ],
+  "api_interfaces": [
+    {
+      "name": "api",
+      "exposed_models": [
+        {
+          "model": "ace-step-1.5",
+          "target": "ace-step-1.5-comfyui",
+          "alias": "ace-step-1.5"
+        },
+        {
+          "model": "minimax-music-3",
+          "target": "minimax-music-3-comfyui",
+          "alias": "minimax-music-3"
+        }
+      ]
+    }
+  ]
+}

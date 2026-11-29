@@ -1128,6 +1128,7 @@ class ComfyUITarget(BaseModel):
     ksampler_node_id: str = "3"
     save_image_node_id: str = "9"
     save_video_node_id: str = "9"
+    save_audio_node_id: str = "8"
     load_image_node_id: str = "12"
     image_scale_node_id: str = "14"
 
@@ -1401,6 +1402,7 @@ class ComfyUITarget(BaseModel):
             "ksampler_node_id",
             "save_image_node_id",
             "save_video_node_id",
+            "save_audio_node_id",
             "load_image_node_id",
             "image_scale_node_id",
             "max_reference_images",

@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from .anthropic_client import AnthropicClient
 from .comfyui_client import ComfyUIClient
-from .comfyui_presets import resolve_workflows
+from .comfyui_presets import music_preset, resolve_workflows
 from .h3_media import video_media_from_request
 from .config import H3ContextIRProfile, H3ContextIRProvider, LlamaCppTarget, Settings
 from .h3_context_ir import SYSTEM_PROMPT as H3_CONTEXT_IR_SYSTEM_PROMPT, build_planning_request, build_repair_request, fallback_plan, is_structured_base_prompt, parse_and_validate_plan, render_base_prompt, resolve_base_mode
@@ -58,7 +58,7 @@ def _default_image_model(request: Request, settings: Settings) -> str:
             )
         except ValueError:
             continue
-        if backend.protocol == "comfyui":
+        if backend.protocol == "comfyui" and not music_preset(backend.source.preset):
             candidates.append(exposure.public_id)
     if not candidates:
         raise HTTPException(
@@ -84,6 +84,8 @@ def _dispatch_image_backend(
         requested_model = _default_image_model(request, settings)
         payload["model"] = requested_model
     backend, real_model = _dispatch(request, settings, requested_model)
+    if backend.protocol == "comfyui" and music_preset(backend.source.preset):
+        raise HTTPException(400, "Music models use /v1/music/generations")
     if backend.protocol != "comfyui":
         raise HTTPException(
             status_code=400,

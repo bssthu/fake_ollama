@@ -58,6 +58,7 @@ Playground 先选功能、再选模型，还提供 [即时语音翻译](docs/rea
 
 - [NVIDIA MotionBricks 骨骼动作生成](services/motionbricks/README.md) 支持 SOMA 人体与 Unitree G1。可在 Playground 输入姿态、预览和下载 30 FPS 动作，也可调用 `POST /v1/motions/generations`。
 - [SkyTNT MIDI 作曲](services/skytnt_midi/README.md) 提供原版、东方和 J-pop 三个入口。Playground 可以指定乐器与速度、上传 MIDI 续写、试听并下载乐谱，API 为 `POST /v1/midi/generations`。
+- [ACE-Step 1.5 和 MiniMax Music 3](config/examples/comfyui/music.md) 通过 `POST /v1/music/generations` 或 Playground 生成 FLAC 音乐。ACE 还支持上传参考音频改编。
 
 - **多上游路由**：把 Anthropic / OpenAI 兼容（DeepSeek / Together / Groq / 自建网关 / claude-relay-service…）合并到同一组接口
 - **结构化模型标识 `{model, target}`**：每条暴露条目显式声明「上游显示名 + 来源 target 名」，相同名字但来源不同的模型不会再混淆；可选 `alias` 字段在客户端可见的公开 ID 上替换全名

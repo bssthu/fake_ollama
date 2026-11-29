@@ -95,6 +95,7 @@
     decision: '结构化决策 / Decision',
     motion_generation: '骨骼动作生成',
     midi_generation: 'MIDI 作曲 / 续写',
+    music_generation: '音乐生成',
     image_generation: '图片生成',
     image_edit: '图片编辑',
     video_generation: '视频生成',
@@ -103,7 +104,7 @@
   };
   const KNOWN_CAPABILITIES = new Set([
     'completion', 'tools', 'vision', 'image_generation', 'image_edit',
-    'video_generation', 'video_understanding', 'h3_context_ir', 'decision', 'ocr', 'motion_generation', 'midi_generation',
+    'video_generation', 'video_understanding', 'h3_context_ir', 'decision', 'ocr', 'motion_generation', 'midi_generation', 'music_generation',
   ]);
   const CONTEXT_THRESHOLD_RATIO = 0.9;
   const DISCOVERY_SCHEMA_VERSION = 1;
@@ -962,10 +963,20 @@
     const isDecision = op && op.id === 'decision';
     const isMotion = op && op.id === 'motion_generation';
     const isMidi = op && op.id === 'midi_generation';
+    const isMusic = op && op.id === 'music_generation';
+    $('musicSection').hidden = !isMusic;
+    $('musicAceControls').hidden = !(isMusic && op.accepts_reference_audio);
+    if (isMusic) {
+      $('musicDurationLabel').textContent = op.duration_is_maximum ? '最长时长（秒，模型可提前结束）' : '时长（秒）';
+    }
+    if (!isMusic || !op.accepts_reference_audio) {
+      $('musicReference').value = '';
+      $('musicClearFile').hidden = true;
+    }
     $('midiSection').hidden = !isMidi;
     els.prompt.hidden = Boolean(isMidi);
     const isOcr = Boolean(op && op.ocr_mode);
-    const isMedia = op && !isChatRequest && !isDecision && !isOcr && !isMotion && !isMidi;
+    const isMedia = op && !isChatRequest && !isDecision && !isOcr && !isMotion && !isMidi && !isMusic;
     const usesMediaQueue = operationUsesMediaQueue(op);
     const acceptsUploads = op && (op.accepts_images || op.accepts_videos);
 
@@ -1015,7 +1026,7 @@
       els.dropHint.textContent = '当前格式不支持这些图片。请切回后端原生格式或移除图片；不会自动转换或丢弃。';
     }
     els.chatParams.hidden = !isChatRequest;
-    els.chatParams.closest('.advanced').hidden = Boolean(isDecision || isOcr || isMotion || isMidi);
+    els.chatParams.closest('.advanced').hidden = Boolean(isDecision || isOcr || isMotion || isMidi || isMusic);
     els.mediaParams.hidden = !(isMedia || isVideoAnalysis);
     els.ttftMetric.hidden = !isChatRequest;
     els.resultTitle.textContent = isDecision ? '决策结果' : isChat
@@ -1086,6 +1097,11 @@
       if (isMidi) {
         els.shortcut.textContent = '返回完整 MIDI 和前 30 秒以内的音色库试听';
         els.send.textContent = '生成 MIDI →';
+      }
+      if (isMusic) {
+        els.prompt.placeholder = '描述音乐的风格、乐器和段落变化…';
+        els.shortcut.textContent = 'Enter 生成音乐 · Ctrl / ⌘ + Enter 换行';
+        els.send.textContent = '生成音乐 →';
       }
     }
     renderOperationParameters(op);
@@ -1406,6 +1422,7 @@
     if (op.ocr_mode) els.answerText.textContent = '正在识别 / 复核…';
     if (op.id === 'motion_generation') els.answerText.textContent = '正在生成骨骼动作…';
     if (op.id === 'midi_generation') els.answerText.textContent = '正在生成 MIDI…';
+    if (op.id === 'music_generation') els.answerText.textContent = '正在生成音乐…';
     if (op.ocr_mode) els.apiKey.disabled = true;
     els.loadModels.disabled = true;
     els.model.disabled = true;
@@ -2481,7 +2498,9 @@
     label.textContent = 'Assistant';
     const content = document.createElement('pre');
     content.className = 'message-content';
-    content.textContent = `已返回 ${items.length} 个${op && op.id === 'video_generation' ? '视频' : '图片'}结果`;
+    content.textContent = op?.id === 'music_generation'
+      ? `音乐 · ${items[0].duration.toFixed(1)} 秒 · 种子 ${items[0].seed}`
+      : `已返回 ${items.length} 个${op && op.id === 'video_generation' ? '视频' : '图片'}结果`;
     const revisedPrompts = [...new Set(items.map((item) => item.revisedPrompt).filter(Boolean))];
     if (revisedPrompts.length) {
       content.textContent += `\n\nRevised prompt:\n${revisedPrompts.join('\n')}`;
@@ -2493,8 +2512,8 @@
       const card = document.createElement('article');
       card.className = 'media-card';
       let media;
-      if (item.mime.startsWith('video/')) {
-        media = document.createElement('video');
+      if (item.mime.startsWith('video/') || item.mime.startsWith('audio/')) {
+        media = document.createElement(item.mime.startsWith('audio/') ? 'audio' : 'video');
         media.controls = true;
         media.preload = 'metadata';
       } else {
@@ -2611,6 +2630,51 @@
   }
   $('midiFile').addEventListener('change', updateMidiSource);
   $('midiClearFile').addEventListener('click', () => { $('midiFile').value = ''; updateMidiSource(); });
+
+  $('musicReference').addEventListener('change', () => {
+    $('musicClearFile').hidden = !$('musicReference').files.length;
+  });
+  $('musicClearFile').addEventListener('click', () => {
+    $('musicReference').value = '';
+    $('musicClearFile').hidden = true;
+  });
+
+  function prepareMusicRequest(op) {
+    const modelId = els.model.value;
+    const prompt = els.prompt.value.trim();
+    const payload = {model: modelId, prompt, duration: Number($('musicDuration').value)};
+    if ($('musicLyrics').value.trim()) payload.lyrics = $('musicLyrics').value.trim();
+    if ($('musicSeed').value) payload.seed = Number($('musicSeed').value);
+    const file = op.accepts_reference_audio && $('musicReference').files[0];
+    if (file && file.size > 48 * 1024 * 1024) throw new Error('参考音频超过 48 MiB');
+    if (op.accepts_reference_audio) {
+      if ($('musicBpm').value) payload.bpm = Number($('musicBpm').value);
+      payload.timesignature = $('musicMeter').value;
+      if ($('musicKey').value.trim()) payload.keyscale = $('musicKey').value.trim();
+    }
+    return {modelId, payload, file, userMessage: {role: 'user',
+      content: file ? `${prompt}\n参考音频：${file.name}` : prompt}};
+  }
+
+  async function runMusic(op, plan) {
+    let body = JSON.stringify(plan.payload);
+    if (plan.file) {
+      body = new FormData();
+      for (const [key, value] of Object.entries(plan.payload)) body.append(key, String(value));
+      body.append('reference_audio', plan.file);
+    }
+    const response = await fetch(op.endpoint, {method: 'POST', headers: authHeaders(!plan.file),
+      body, signal: state.controller.signal});
+    if (!response.ok) throw new Error(await responseError(response));
+    const result = await response.json();
+    const media = result.data.map(item => ({
+      mime: item.mime_type, src: `data:${item.mime_type};base64,${item.b64_json}`,
+      filename: `${result.model}-${result.seed}.flac`, seed: result.seed, duration: result.duration_seconds,
+    }));
+    interactionFor(plan.modelId, op.id).turns.push({user: plan.userMessage, media});
+    els.answer.classList.remove('active');
+    renderInteractionHistory();
+  }
 
   function prepareMidiRequest(op) {
     const modelId = els.model.value;
@@ -3455,6 +3519,7 @@
     try {
       if (op.id === 'motion_generation') plan = prepareMotionRequest(op);
       else if (op.id === 'midi_generation') plan = prepareMidiRequest(op);
+      else if (op.id === 'music_generation') plan = prepareMusicRequest(op);
       else plan = operationUsesChatEndpoint(op)
         ? prepareChatRequest(op)
         : (op.ocr_mode ? prepareOcrRequest(op) : (op.id === 'decision' ? prepareDecisionRequest(op) : prepareMediaRequest(op)));
@@ -3482,6 +3547,7 @@
       else if (op.id === 'decision') await runDecision(op, plan);
       else if (op.id === 'motion_generation') await runArtifact(op, plan, 'motion');
       else if (op.id === 'midi_generation') await runArtifact(op, plan, 'midi');
+      else if (op.id === 'music_generation') await runMusic(op, plan);
       else if (op.id === 'h3_context_ir') await runContextIR(op, plan);
       else await runMedia(op, plan);
     } catch (error) {

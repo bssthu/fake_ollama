@@ -191,6 +191,11 @@ def register_routes(app: FastAPI) -> None:
     async def openai_video_generations(request: Request) -> Any:
         return await media_handlers._handle_openai_video_generation(request)
 
+    @app.post("/v1/music/generations")
+    async def generate_music(request: Request) -> Any:
+        from ..music import handle_music
+        return await handle_music(request)
+
     @app.post("/v1/midi/generations")
     async def generate_midi(request: Request) -> Any:
         from ..midi import handle_midi

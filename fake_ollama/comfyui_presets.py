@@ -61,6 +61,7 @@ DYNAMIC_PARAMS: Tuple[str, ...] = (
     "prefetch_count",
     "enable_tile",
     "enable_streaming",
+    "lyrics", "duration", "bpm", "keyscale", "timesignature", "reference_audio",
 )
 
 Placement = Tuple[str, str]  # (node_id, input_name)
@@ -109,6 +110,8 @@ class Preset:
     fl2va: Optional[WorkflowSpec] = None
     l2va: Optional[WorkflowSpec] = None
     ref2va: Optional[WorkflowSpec] = None
+    music: Optional[WorkflowSpec] = None
+    cover: Optional[WorkflowSpec] = None
 
 
 WORKFLOW_MODES: Tuple[str, ...] = (
@@ -119,6 +122,8 @@ WORKFLOW_MODES: Tuple[str, ...] = (
     "fl2va",
     "l2va",
     "ref2va",
+    "music",
+    "cover",
 )
 
 
@@ -386,7 +391,27 @@ _H3_IMAGE_I2I = WorkflowSpec(
     operation_presets=_H3_IMAGE_PRESETS,
 )
 
+_ACE_BINDINGS = {
+    "prompt": [("2", "tags")], "lyrics": [("2", "lyrics")],
+    "duration": [("2", "duration"), ("4", "seconds")],
+    "bpm": [("2", "bpm")], "timesignature": [("2", "timesignature")],
+    "keyscale": [("2", "keyscale")], "seed": [("2", "seed"), ("6", "seed")],
+}
+
 PRESETS: Dict[str, Preset] = {
+    "ace_step_1_5": Preset(
+        name="ace_step_1_5",
+        music=WorkflowSpec(WORKFLOW_DIR / "ace_step_1_5.json", _ACE_BINDINGS),
+        cover=WorkflowSpec(WORKFLOW_DIR / "ace_step_1_5_cover.json",
+                           {**_ACE_BINDINGS, "reference_audio": [("10", "audio")]}),
+    ),
+    "minimax_music_3": Preset(
+        name="minimax_music_3",
+        music=WorkflowSpec(WORKFLOW_DIR / "minimax_music_3.json", {
+            "prompt": [("4", "caption")], "lyrics": [("4", "lyrics")],
+            "duration": [("4", "max_duration")], "seed": [("4", "seed"), ("6", "seed")],
+        }),
+    ),
     "minimax_h3_image": Preset(
         name="minimax_h3_image", t2i=_H3_IMAGE_T2I, i2i=_H3_IMAGE_I2I,
     ),
@@ -416,6 +441,11 @@ _CUSTOM_PRESETS = frozenset({"custom", "comfyui_api"})
 
 def preset_names() -> List[str]:
     return ["z_image_turbo", *PRESETS.keys(), *_CUSTOM_PRESETS]
+
+
+def music_preset(name: str) -> Optional[Preset]:
+    preset = PRESETS.get(name)
+    return preset if preset and preset.music else None
 
 
 def is_known_preset(name: str) -> bool:
@@ -576,6 +606,8 @@ def resolve_workflows(
             "fl2va": preset.fl2va,
             "l2va": preset.l2va,
             "ref2va": preset.ref2va,
+            "music": preset.music,
+            "cover": preset.cover,
         }
     elif preset_name in _CUSTOM_PRESETS:
         base = {
@@ -649,6 +681,8 @@ def resolve_workflows(
                 if mode in {"video", "i2v", "fl2va", "l2va", "ref2va"}
                 else save_node
             )
+            if mode in {"music", "cover"}:
+                output_node = str(fields.get("save_audio_node_id") or "8")
             static_inputs = _merge_static(
                 static_inputs, {output_node: {"filename_prefix": output_prefix}}
             )

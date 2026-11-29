@@ -26,7 +26,7 @@ import httpx
 from .comfyui_presets import WorkflowSpec, nearest_ratio, resolve_workflows
 from . import runtime_ownership
 from .process_utils import run_stop_command, process_tree_running
-from .config import outbound_cycle_headers
+from .config import ModelProfile, outbound_cycle_headers
 from .h3_media import add_keyframes, add_reference_inputs
 from .comfyui_jobs import PromptRecord, runtime_for, recover
 from .process_utils import create_managed_subprocess_shell, terminate_process_tree
@@ -678,6 +678,21 @@ class ComfyUIClient:
             keyframe_inputs=keyframe_inputs,
         )
 
+    async def generate_music(
+        self, *, model: str, prompt: str, seed: int, params: Dict[str, Any],
+        reference_audio: Optional[Tuple[bytes, str]], profile: ModelProfile,
+    ) -> ComfyUIImage:
+        outputs = await self._run(
+            mode="cover" if reference_audio else "music", operation="generate_music",
+            model=model, prompt=prompt, seed=seed, params=params, n=1,
+            reference_audio=reference_audio, estimated_vram_gb=profile.estimated_vram_gb,
+            estimated_memory_gb=profile.estimated_memory_gb,
+            request_vram_headroom_gb=profile.request_vram_headroom_gb,
+            min_free_vram_gb=profile.min_free_vram_gb,
+            vram_cleanup_policy=profile.vram_cleanup_policy, exclusive_gpu=profile.exclusive_gpu,
+        )
+        return outputs[0]
+
     def _select_video_workflow_mode(self, requested: str, ref_count: int) -> str:
         """Map public H3 base modes onto configured workflow slots.
 
@@ -733,6 +748,7 @@ class ComfyUIClient:
         image_inputs: Optional[List[Tuple[bytes, str]]] = None,
         video_inputs: Optional[List[Tuple[bytes, str]]] = None,
         keyframe_inputs: Optional[List[Tuple[int, bytes, str]]] = None,
+        reference_audio: Optional[Tuple[bytes, str]] = None,
     ) -> List[ComfyUIImage]:
         spec = self._workflows.get(mode)
         self._runtime.check()
@@ -807,6 +823,8 @@ class ComfyUIClient:
                     self._mark_vram_reserved(model, estimated_vram_gb)
                     self._mark_memory_reserved(model, estimated_memory_gb)
                     base: Dict[str, Any] = {**params, "prompt": prompt}
+                    if reference_audio:
+                        base["reference_audio"] = await self._upload_image(*reference_audio)
                     uploads: List[str] = []
                     if keyframe_inputs:
                         info = await self._client.get(
@@ -1178,6 +1196,8 @@ class ComfyUIClient:
         outputs = history_entry.get("outputs") or {}
         save_key = "save_video_node_id" if "video" in operation else "save_image_node_id"
         save_node_id = str(self._workflow_config.get(save_key) or "9")
+        if operation == "generate_music":
+            save_node_id = str(self._workflow_config.get("save_audio_node_id") or "8")
         ordered_nodes: List[Any] = []
         if save_node_id in outputs:
             ordered_nodes.append(outputs[save_node_id])
@@ -1187,7 +1207,7 @@ class ComfyUIClient:
         for node in ordered_nodes:
             if not isinstance(node, dict):
                 continue
-            for field in ("images", "gifs", "videos"):
+            for field in (("audio",) if operation == "generate_music" else ("images", "gifs", "videos")):
                 for item in node.get(field) or []:
                     if not isinstance(item, dict):
                         continue
