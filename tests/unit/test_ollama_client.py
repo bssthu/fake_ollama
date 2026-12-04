@@ -13,7 +13,7 @@ import pytest
 from fake_ollama.generic_openai_client import GenericOpenAIClient
 from fake_ollama.ollama_client import OllamaClient
 from fake_ollama.llama_cpp_client import LlamaCppClient
-from fake_ollama.vram import LocalTargetResourceError, VramCoordinator
+from fake_ollama.vram import LocalTargetResourceError, MemoryCoordinator, VramCoordinator
 
 
 class _FakeProcess:
@@ -792,6 +792,69 @@ async def test_llama_cpp_chat_keeps_vram_reservation_on_upstream_error():
         assert snaps[0]["model"] == "m"
     finally:
         await client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_failed_first_llama_stream_reuses_resident_model_but_checks_a_cold_restart():
+    free_mib = 24 * 1024
+    healthy = True
+    posts = 0
+
+    async def available():
+        return free_mib
+
+    def handler(request):
+        nonlocal posts, free_mib
+        if request.url.path == "/health":
+            return httpx.Response(200 if healthy else 503)
+        posts += 1
+        if posts == 1:
+            free_mib = 1024
+            return httpx.Response(500, json={"error": "invalid chat template input"})
+        return httpx.Response(200, json={"ok": True})
+
+    vram = VramCoordinator(provider=available, total_provider=available)
+    ram = MemoryCoordinator(provider=available, total_provider=available)
+    resources = {"estimated_vram_gb": 20, "estimated_memory_gb": 4}
+    payload = {"model": "m", "messages": []}
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        client = LlamaCppClient("http://model.test", client=http, vram_coordinator=vram, memory_coordinator=ram)
+        try:
+            with pytest.raises(httpx.HTTPStatusError, match="500"):
+                await anext(client.stream_chat(payload, **resources))
+            [snapshot] = client.loaded_model_snapshots()
+            assert (snapshot["model"], snapshot["estimated_vram_gb"], snapshot["estimated_memory_gb"]) == ("m", 20, 4)
+            assert await client.chat(payload, **resources) == {"ok": True}
+
+            healthy = False
+            with pytest.raises(LocalTargetResourceError, match="Insufficient GPU VRAM"):
+                await client.chat(payload, **resources)
+            assert posts == 2
+            assert not client.loaded_model_snapshots()
+        finally:
+            await client.aclose()
+
+
+@pytest.mark.parametrize(("client_class", "health_status"), [(LlamaCppClient, 503), (GenericOpenAIClient, 200)])
+async def test_stream_error_without_confirmed_weights_releases_pending_resources(client_class, health_status):
+    async def available():
+        return 24 * 1024
+
+    def handler(request):
+        return httpx.Response(health_status if request.url.path == "/health" else 500)
+
+    vram = VramCoordinator(provider=available)
+    ram = MemoryCoordinator(provider=available)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        client = client_class("http://adapter.test", client=http, vram_coordinator=vram, memory_coordinator=ram)
+        try:
+            with pytest.raises(httpx.HTTPStatusError, match="500"):
+                await anext(client.stream_chat({"model": "m"}, estimated_vram_gb=20, estimated_memory_gb=4))
+            assert not client.loaded_model_snapshots()
+            assert not vram.has_pending(client.target_id, "m")
+            assert not ram.has_pending(client.target_id, "m")
+        finally:
+            await client.aclose()
 
 
 @pytest.mark.asyncio

@@ -315,6 +315,7 @@ def anthropic_to_openai_chat(
     *,
     target_model: str,
     default_max_tokens: int = 1024,
+    single_system_message: bool = False,
 ) -> Dict[str, Any]:
     messages: List[Dict[str, Any]] = []
 
@@ -373,6 +374,25 @@ def anthropic_to_openai_chat(
         if role not in ("system", "user", "assistant", "tool"):
             role = "user"
         messages.append({"role": role, "content": converted})
+
+    # Some Messages clients include inline system turns as well as the
+    # top-level system prompt. Strict llama.cpp templates accept only one.
+    if single_system_message and any(m["role"] == "system" for m in messages[1:]):
+        instructions = [m["content"] for m in messages if m["role"] == "system"]
+        if all(isinstance(content, str) for content in instructions):
+            combined = "\n\n".join(instructions)
+        else:
+            combined = []
+            for content in instructions:
+                if combined:
+                    combined.append({"type": "text", "text": "\n\n"})
+                if isinstance(content, str):
+                    combined.append({"type": "text", "text": content})
+                else:
+                    combined.extend(content)
+        messages = [{"role": "system", "content": combined}] + [
+            m for m in messages if m["role"] != "system"
+        ]
 
     body: Dict[str, Any] = {
         "model": target_model,

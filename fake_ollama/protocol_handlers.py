@@ -779,6 +779,7 @@ async def _handle_anthropic_messages(request: Request) -> Any:
             payload,
             target_model=llama_target.resolve_model(real_model),
             default_max_tokens=settings.default_max_tokens,
+            single_system_message=True,
         )
         _apply_llama_cpp_thinking_config(settings, anth_model, payload, llama_payload)
         profile = settings.profile_for(anth_model)

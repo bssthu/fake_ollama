@@ -1215,13 +1215,25 @@ def test_reverse_streaming_routes_to_llama_cpp_target(reverse_settings):
                 "model": "qwen3.6@qwen36",
                 "stream": True,
                 "max_tokens": 50,
-                "messages": [{"role": "user", "content": "hi"}],
+                "system": [{"type": "text", "text": "First instruction."}],
+                "messages": [
+                    {"role": "user", "content": "hi"},
+                    {"role": "system", "content": [{"type": "text", "text": "Second instruction."}]},
+                    {"role": "assistant", "content": "hello"},
+                    {"role": "user", "content": "continue"},
+                ],
             },
         ) as resp:
             assert resp.status_code == 200
             raw = b"".join(resp.iter_bytes()).decode("utf-8")
 
     assert fake.last_stream_payload["model"] == "qwen3.6"
+    assert fake.last_stream_payload["messages"] == [
+        {"role": "system", "content": "First instruction.\n\nSecond instruction."},
+        {"role": "user", "content": "hi"},
+        {"role": "assistant", "content": "hello"},
+        {"role": "user", "content": "continue"},
+    ]
     assert "event: message_start" in raw
     assert '"text": "hel"' in raw
     assert '"text": "lo"' in raw

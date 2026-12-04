@@ -110,6 +110,9 @@ class _LoadedModel:
 
 
 class LlamaCppClient:
+    # A single-model llama-server only reports healthy once its GGUF is loaded.
+    _health_confirms_model = True
+
     def __init__(
         self,
         base_url: str,
@@ -503,6 +506,12 @@ class LlamaCppClient:
         if self._vram_coordinator is not None:
             self._vram_coordinator.confirm_loaded(self.target_id, model)
 
+    def _mark_model_loaded(
+        self, model: str, estimated_vram_gb: Optional[float], estimated_memory_gb: Optional[float],
+    ) -> None:
+        self._mark_vram_reserved(model, estimated_vram_gb)
+        self._mark_memory_reserved(model, estimated_memory_gb)
+
     def _mark_memory_reserved(
         self, model: Optional[str], estimated_memory_gb: Optional[float]
     ) -> None:
@@ -580,25 +589,33 @@ class LlamaCppClient:
         except httpx.HTTPError:
             return False
 
-    async def _ensure_ready(self) -> None:
-        if await self._healthy():
+    async def _ensure_ready(
+        self, model: str = "", estimated_vram_gb: Optional[float] = None,
+        estimated_memory_gb: Optional[float] = None,
+    ) -> bool:
+        healthy = await self._healthy()
+        if not healthy:
+            self._clear_all_vram_state()
+        # A dead server's old reservation cannot pay for its replacement.
+        await self._ensure_vram(model, estimated_vram_gb)
+        await self._ensure_memory(model, estimated_memory_gb)
+        if healthy:
             if privacy_mode_enabled() and not self._started_by_us:
                 raise httpx.ConnectError('隐私模式禁止复用不属于本服务的现有模型进程')
-            return
-        self._clear_all_vram_state()
+            return True
         if self._shutdown_requested:
             raise httpx.ConnectError(
                 "llama.cpp target is unavailable and fake-ollama is shutting down; "
                 "refusing auto-start"
             )
         if not (self._auto_start and (self._start_argv or self._start_command)):
-            return
+            return False
 
         async with self._start_lock:
             if await self._healthy():
                 if privacy_mode_enabled() and not self._started_by_us:
                     raise httpx.ConnectError('隐私模式禁止复用不属于本服务的现有模型进程')
-                return
+                return True
             if self._shutdown_requested:
                 raise httpx.ConnectError(
                     "llama.cpp target is unavailable and fake-ollama is shutting down; "
@@ -639,7 +656,7 @@ class LlamaCppClient:
             while time.monotonic() < deadline:
                 if await self._healthy():
                     logger.info("llama.cpp target ready at %s", self._base)
-                    return
+                    return True
                 # Surface early subprocess death instead of silently waiting
                 # the full startup_timeout. Common causes: binary_path points
                 # to a directory, missing GGUF, port already bound, etc.
@@ -681,30 +698,16 @@ class LlamaCppClient:
         url = self._base + path
         model = str(body.get("model") or "")
         self._begin_request_lifecycle()
+        marked = False
         try:
-            await self._ensure_vram(model, estimated_vram_gb)
-            try:
-                await self._ensure_memory(model, estimated_memory_gb)
-                await self._ensure_ready()
-            except BaseException:
-                self._discard_vram_pending(model)
-                self._discard_memory_pending(model)
-                raise
+            healthy = await self._ensure_ready(model, estimated_vram_gb, estimated_memory_gb)
+            if healthy:
+                # A long non-streaming generation withholds response headers
+                # until decoding finishes. Account for the ready target now.
+                self._mark_model_loaded(model, estimated_vram_gb, estimated_memory_gb)
+                marked = True
             async with self._concurrency_slot():
                 self._active += 1
-                # Promote the pending reservation to "loaded" *before* the
-                # POST. ``_ensure_ready`` has already confirmed /health
-                # returned 200, which on llama-server means the model is
-                # in VRAM. The dashboard should reflect that immediately,
-                # because for non-stream requests with a long prompt the
-                # upstream withholds response headers until after the
-                # entire prefill+decode completes (it needs Content-Length),
-                # which can take minutes. ``client.post`` and
-                # ``client.stream`` both block on those headers, so any
-                # mark-after-status-code scheme stays invisible the whole
-                # time.
-                self._mark_vram_reserved(model, estimated_vram_gb)
-                self._mark_memory_reserved(model, estimated_memory_gb)
                 try:
                     try:
                         headers = self._headers()
@@ -755,6 +758,9 @@ class LlamaCppClient:
                                 response_bytes=len(resp.content),
                             )
                         resp.raise_for_status()
+                        if not marked:
+                            self._mark_model_loaded(model, estimated_vram_gb, estimated_memory_gb)
+                            marked = True
                         return resp.json()
                     except BaseException as exc:
                         log_data_event(
@@ -770,6 +776,9 @@ class LlamaCppClient:
                 finally:
                     self._active -= 1
         finally:
+            if not marked:
+                self._discard_vram_pending(model)
+                self._discard_memory_pending(model)
             self._touch_vram_reservation(model)
             self._end_request_lifecycle()
 
@@ -784,18 +793,14 @@ class LlamaCppClient:
         body["stream"] = True
         model = str(body.get("model") or "")
         self._begin_request_lifecycle()
+        marked = False
         try:
-            await self._ensure_vram(model, estimated_vram_gb)
-            try:
-                await self._ensure_memory(model, estimated_memory_gb)
-                await self._ensure_ready()
-            except BaseException:
-                self._discard_vram_pending(model)
-                self._discard_memory_pending(model)
-                raise
+            healthy = await self._ensure_ready(model, estimated_vram_gb, estimated_memory_gb)
+            if healthy and self._health_confirms_model:
+                self._mark_model_loaded(model, estimated_vram_gb, estimated_memory_gb)
+                marked = True
             async with self._concurrency_slot():
                 self._active += 1
-                marked = False
                 try:
                     try:
                         url = f"{self._base}/v1/chat/completions"
@@ -858,9 +863,9 @@ class LlamaCppClient:
                                     error=f"http status {resp.status_code}",
                                 )
                                 resp.raise_for_status()
-                            self._mark_vram_reserved(model, estimated_vram_gb)
-                            self._mark_memory_reserved(model, estimated_memory_gb)
-                            marked = True
+                            if not marked:
+                                self._mark_model_loaded(model, estimated_vram_gb, estimated_memory_gb)
+                                marked = True
                             try:
                                 async for raw_line in resp.aiter_lines():
                                     if raw_line:
@@ -917,13 +922,13 @@ class LlamaCppClient:
                                 url=f"{self._base}/v1/chat/completions",
                                 error=f"{exc.__class__.__module__}.{exc.__class__.__name__}: {exc}",
                             )
-                        if not marked:
-                            self._discard_vram_pending(model)
-                            self._discard_memory_pending(model)
                         raise
                 finally:
                     self._active -= 1
         finally:
+            if not marked:
+                self._discard_vram_pending(model)
+                self._discard_memory_pending(model)
             self._touch_vram_reservation(model)
             self._end_request_lifecycle()
 

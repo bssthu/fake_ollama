@@ -24,6 +24,9 @@ class GenericOpenAIClient(LlamaCppClient):
     while giving the target a generic identity and log file namespace.
     """
 
+    # Some adapters load weights on the first inference after /health succeeds.
+    _health_confirms_model = False
+
     def __init__(self, *args, target_name: str = "generic_openai", **kwargs) -> None:
         super().__init__(
             *args,
