@@ -52,6 +52,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.dashboard_state = DashboardState()
     if not getattr(app.state, "request_metrics", None):
         app.state.request_metrics = RequestMetrics()
+    # Register clients at startup. Defer loading weights until a model request
+    # so an idle gateway doesn't keep models resident in GPU memory.
     for up in app.state.settings.anthropic_upstreams:
         if up.name in app.state.clients:
             continue

@@ -215,6 +215,8 @@ td.errors { color: var(--danger); white-space: normal; }
 .event-tag.error { background: #fee2e2; color: var(--danger); }
 .event-tag.stop { background: #ecfeff; color: #075985; }
 .event-tag.done { background: #ecfccb; color: #3f6212; }
+#stderrEvents details { margin-top: 8px; }
+#stderrEvents summary { cursor: pointer; color: var(--muted); }
 .subtle { color: var(--muted); font-size: 12px; }
 .panel-toolbar {
   display: flex;
@@ -348,7 +350,7 @@ td.errors { color: var(--danger); white-space: normal; }
     <div id="slotsTable"></div>
   </section>
   <section class="panel">
-    <div class="panel-head"><h2>Recent Upstream Events</h2><span class="status" id="stderrStatus"></span></div>
+    <div class="panel-head"><h2>Upstream Events</h2><span class="status" id="stderrStatus"></span></div>
     <div id="stderrEvents"></div>
   </section>
 </main>
@@ -811,7 +813,7 @@ function renderUpstreamSlots() {
     const payload = t.slots || {};
     const slots = payload.slots;
     if (!Array.isArray(slots)) {
-      const err = payload.error ? escapeHtml(payload.error) : 'unavailable';
+      const err = payload.state === 'on_demand' ? 'On demand · awaiting first request' : escapeHtml(payload.error || 'unavailable');
       return `<div class="row"><strong>${escapeHtml(t.target_id)}</strong> <span class="subtle">${err}</span></div>`;
     }
     if (!slots.length) {
@@ -846,47 +848,65 @@ function renderUpstreamSlots() {
   status.textContent = totalSlots ? `${processing}/${totalSlots} processing` : '';
 }
 
+function renderEventRows(events) {
+  const rows = [];
+  for (const ev of events) {
+    const last = rows[rows.length - 1];
+    if (last && last.ev.text === ev.text && last.ev.type === ev.type && last.ev.ts === ev.ts) {
+      last.count++;
+    } else {
+      rows.push({ev, count: 1});
+    }
+  }
+  return rows.map(({ev, count}) => {
+    const cls = ev.type === 'error' ? 'error' : ev.type === 'stop_processing' ? 'stop' :
+      ['prompt_processing_done', 'ready'].includes(ev.type) ? 'done' : '';
+    const time = ev.ts ? escapeHtml(new Date(ev.ts * 1000).toLocaleString()) + ' ' : '';
+    const times = count > 1 ? ` <strong>×${count}</strong>` : '';
+    const prefix = `[${ev.type}] `;
+    const message = ev.text.startsWith(prefix) ? ev.text.slice(prefix.length) : ev.text;
+    return `<div class="row"><span class="event-tag ${cls}">${escapeHtml(ev.type)}</span>${time}${escapeHtml(message)}${times}</div>`;
+  }).join('');
+}
+
 function renderUpstreamEvents() {
   const host = $('stderrEvents');
   const status = $('stderrStatus');
   const telemetry = (latest && latest.target_telemetry) || [];
-  if (!telemetry.length) {
-    host.innerHTML = '<div class="empty">No llama.cpp targets configured</div>';
-    status.textContent = '';
-    return;
-  }
-  let totalEvents = 0;
+  const wasOpen = host.querySelector('details')?.open;
+  const current = [];
+  const history = [];
+  let historicalCount = 0;
   let errors = 0;
-  const sections = telemetry.map(t => {
+  for (const t of telemetry) {
     const stderr = t.stderr || {};
-    const header = stderr.path
-      ? `<span class="subtle">${escapeHtml(stderr.path)}</span>`
-      : '<span class="subtle">no stderr log</span>';
-    if (!stderr.available) {
-      const reason = stderr.error ? ` — ${escapeHtml(stderr.error)}` : '';
-      return `<div class="row"><strong>${escapeHtml(t.target_id)}</strong> ${header}${reason}</div>`;
+    const name = `<strong>${escapeHtml(t.target_id)}</strong>`;
+    if (stderr.error) {
+      current.push(`<div>${name} · Event log unavailable · ${escapeHtml(stderr.error)}</div>`);
     }
     const events = (stderr.events || []).slice().reverse();
-    totalEvents += events.length;
-    if (!events.length) {
-      return `<div class="row"><strong>${escapeHtml(t.target_id)}</strong> ${header}<div class="subtle">no recent events</div></div>`;
+    const oldLog = stderr.mtime != null && stderr.mtime < latest.now - selectedRange;
+    for (const historical of [false, true]) {
+      // Untimestamped lines can be no newer than their file. A gateway
+      // startup failure has its own timestamp and stays visible until retry.
+      const group = events.filter(ev => Boolean(ev.historical || (oldLog && !ev.ts)) === historical);
+      if (!group.length) continue;
+      const mtime = group.every(ev => ev.historical) ? stderr.history_mtime : stderr.mtime;
+      const updated = mtime ? ' · Log updated ' + escapeHtml(new Date(mtime * 1000).toLocaleString()) : '';
+      const section = `<div>${name} <span class="subtle">${escapeHtml(stderr.path || '')}${updated}</span>
+        <div class="event-list">${renderEventRows(group)}</div></div>`;
+      if (historical) {
+        historicalCount += group.length;
+        history.push(section);
+      } else {
+        errors += group.filter(ev => ev.type === 'error').length;
+        current.push(section);
+      }
     }
-    const lines = events.map(ev => {
-      const cls =
-        ev.type === 'error' ? 'error' :
-        ev.type === 'stop_processing' ? 'stop' :
-        ev.type === 'prompt_processing_done' ? 'done' : '';
-      if (ev.type === 'error') errors += 1;
-      return `<div class="row"><span class="event-tag ${cls}">${escapeHtml(ev.type)}</span>${escapeHtml(ev.text)}</div>`;
-    }).join('');
-    return `<div class="row"><strong>${escapeHtml(t.target_id)}</strong> ${header}
-      <div class="event-list">${lines}</div></div>`;
-  }).join('');
-  host.innerHTML = `<div>${sections}</div>`;
-  const parts = [];
-  if (totalEvents) parts.push(`${totalEvents} events`);
-  if (errors) parts.push(`${errors} error`);
-  status.textContent = parts.join(' • ');
+  }
+  const archive = history.length ? `<details${wasOpen ? ' open' : ''}><summary>Earlier log entries (${historicalCount})</summary>${history.join('')}</details>` : '';
+  host.innerHTML = (current.join('') || '<div class="empty">No new upstream events</div>') + archive;
+  status.textContent = errors ? `${errors} logged error${errors === 1 ? '' : 's'}` : '';
 }
 
 function render() {

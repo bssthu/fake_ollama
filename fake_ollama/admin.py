@@ -128,7 +128,7 @@ LOCAL_OPENAI_TARGET_ITEM_SCHEMA: List[Dict[str, Any]] = [
      "nav_label_keys": ["alias", "name"],
      "description": "Models served by this generic OpenAI-compatible target."},
     {"key": "auto_start", "type": "bool", "default": False,
-     "description": "Run start_command when a request arrives and health check is not ready."},
+     "description": "按需启动（默认关闭）。开启后，模型请求到来且健康检查未通过时才执行 start_command。启动网关和打开 Dashboard 均不会加载模型。"},
     {"key": "start_command", "type": "string", "default": None,
      "description": "Command that starts the generic OpenAI-compatible server."},
     {"key": "manage_external_runtime", "type": "bool", "default": False,
@@ -265,7 +265,7 @@ LLAMA_CPP_TARGET_ITEM_SCHEMA: List[Dict[str, Any]] = [
 
 LLAMA_CPP_DEFAULTS_SCHEMA: List[Dict[str, Any]] = [
     {"key": "auto_start", "type": "bool", "default": False,
-     "description": "默认是否在 health 检查失败时执行 target.start_command；target 可覆盖"},
+     "description": "默认是否允许在收到模型请求且健康检查未通过时执行 target.start_command；target 可覆盖"},
     {"key": "idle_timeout_seconds", "type": "float", "default": None,
      "description": "默认空闲回收秒数；target 可覆盖。留空表示不做 idle 回收"},
     {"key": "startup_timeout_seconds", "type": "float", "default": 120.0,
@@ -321,7 +321,7 @@ COMFYUI_TARGET_ITEM_SCHEMA: List[Dict[str, Any]] = [
     {"key": "upstream_id", "type": "string", "default": None,
      "description": "可选：内部模型 ID，用于显存占用记录；不填则使用 model"},
     {"key": "auto_start", "type": "bool", "default": False,
-     "description": "health 检查失败时，是否执行 start_command 启动 ComfyUI"},
+     "description": "收到模型请求且 health 检查失败时，是否执行 start_command 启动 ComfyUI"},
     {"key": "start_command", "type": "string", "default": None,
      "description": "启动 ComfyUI 的命令"},
     {"key": "manage_external_runtime", "type": "bool", "default": False,

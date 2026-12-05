@@ -6,12 +6,16 @@ import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from fake_ollama.config import Settings
+from fake_ollama.generic_openai_client import GenericOpenAIClient
+from fake_ollama.server import create_app
 from fake_ollama.security import management_session_token
 from fake_ollama.dashboard import (
     DashboardState,
@@ -109,6 +113,76 @@ def test_dashboard_chart_breaks_lines_across_sample_gaps() -> None:
     assert "function maxSampleGapSeconds()" in _DASHBOARD_HTML
     assert "p.ts - last.ts > maxGap" in _DASHBOARD_HTML
     assert "/dashboard/reclaim-model" in _DASHBOARD_HTML
+
+
+@pytest.mark.parametrize("on_demand", [False, True])
+def test_cold_gateway_and_discovery_only_start_target_on_inference(tmp_path, monkeypatch, on_demand):
+    monkeypatch.chdir(tmp_path)
+    settings = Settings(
+        generic_openai_targets=[{
+            "name": "vision", "models": [{"name": "vision"}], "base_url": "http://fixture.test",
+            "start_command": "fixture-launcher", **({"auto_start": True} if on_demand else {}),
+        }],
+        api_interfaces=[{"name": "api", "port": 21435, "exposed_models": [{"model": "vision", "target": "vision", "alias": "vision"}]}],
+        dashboard_data_path=str(tmp_path / "history.json"),
+    )
+    app = create_app(settings, test_listener_fallback=True)
+    spawn = AsyncMock(side_effect=FileNotFoundError("fixture launcher missing"))
+    monkeypatch.setattr("fake_ollama.llama_cpp_client.create_managed_subprocess_shell", spawn)
+    probes = []
+
+    async def offline(client, method, url, **kwargs):
+        probes.append((method, str(url)))
+        raise httpx.ConnectError("fixture offline")
+
+    monkeypatch.setattr(httpx.AsyncClient, "request", offline)
+    with TestClient(app, base_url="http://127.0.0.1:21435", client=("127.0.0.1", 5050)) as client:
+        assert not probes
+        assert client.get("/v1/models").json()["data"][0]["id"] == "vision"
+        dashboard_url = "http://127.0.0.1:21432/dashboard/data"
+        headers = {"X-Management-Token": management_session_token(app)}
+        dashboard = client.get(dashboard_url, headers=headers).json()
+        assert not dashboard["current_models"]
+        if on_demand:
+            assert not probes
+            assert dashboard["target_telemetry"][0]["slots"]["state"] == "on_demand"
+        spawn.assert_not_awaited()
+        response = client.post("/v1/chat/completions", json={
+            "model": "vision", "messages": [{"role": "user", "content": "test"}],
+        })
+        assert response.status_code >= 500
+        if on_demand:
+            spawn.assert_awaited_once()
+            events = client.get(dashboard_url, headers=headers).json()["target_telemetry"][0]["stderr"]["events"]
+            assert any(e["type"] == "error" and "fixture launcher missing" in e["text"] for e in events)
+        else:
+            spawn.assert_not_awaited()
+
+
+async def test_upstream_events_keep_old_errors_separate_after_append(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    path = Path("logs/generic-openai-8070.err.log")
+    path.parent.mkdir()
+    old = b"curl: (7) Failed to connect to 127.0.0.1 port 7060\r\n"
+    path.write_bytes(old)
+    timestamp = path.stat().st_mtime
+    async with httpx.AsyncClient() as http:
+        target = GenericOpenAIClient("http://127.0.0.1:8070", client=http)
+        try:
+            with path.open("ab") as log:
+                log.write(b"[startup] Waiting for model\n[ready] Model ready\ncurl: (7) Failed to connect\n")
+            report = await target.fetch_recent_stderr_events()
+            assert report["history_mtime"] == timestamp
+            assert [(e["type"], e.get("historical", False)) for e in report["events"]] == [
+                ("error", True), ("startup", False), ("ready", False), ("error", False),
+            ]
+            # A replacement file can be longer than the archived prefix.
+            path.rename(path.with_suffix(".old"))
+            path.write_bytes(b"[error] Timed out waiting for the model " + b"x" * len(old))
+            events = (await target.fetch_recent_stderr_events())["events"]
+            assert len(events) == 1 and events[0]["type"] == "error" and not events[0].get("historical")
+        finally:
+            await target.aclose()
 
 
 def test_dashboard_state_persists_and_reloads(

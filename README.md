@@ -274,7 +274,7 @@ python -m fake_ollama --config ./config.json --admin-host 127.0.0.1 --admin-port
 ```
 
 - `auto_start: false`：fake-ollama 不自动启动 daemon。是否允许停止已存在的外部实例，另由 `manage_external_runtime` 与实际使用 / 所有权决定。
-- `auto_start: true`：health check 失败时执行 `start_command`；`stop_command` / `idle_timeout_seconds` 控制具有所有权的实例回收。管理外部实例还需 `manage_external_runtime: true`；停止命令受 `stop_timeout_seconds` 限制。
+- `auto_start: true` 允许在收到模型请求、健康检查未通过时执行 `start_command`。启动网关、列出模型和刷新 Dashboard 都不会触发模型加载。`stop_command` 和 `idle_timeout_seconds` 控制具有所有权的实例回收。管理外部实例还需 `manage_external_runtime: true`，停止命令受 `stop_timeout_seconds` 限制。
 - 模型名匹配按 Ollama 规则：`foo` 与 `foo:latest` 等价；省略 tag 只代表 `latest`。
 - 每个本地模型的显存估算在 `model_profiles[*].estimated_vram_gb` 里配置。请求触发模型加载前，fake-ollama 调用 `nvidia-smi` 检查可用显存；不足时按 LRU 卸载其他空闲超过 60 秒的本地模型，每轮重新读真实 free VRAM。
 - 媒体模型可再配置 `request_vram_headroom_gb`（已驻留模型的单次推理瞬时余量）、`min_free_vram_gb`（请求准入及运行观测下限）、`vram_cleanup_policy=keep|adaptive|unload` 和 `exclusive_gpu`。余量会按实际分辨率、视频帧数及 workflow 原生 batch 放大；非原生 batch 的串行循环不会重复放大。运行中会持续记录最低空闲显存；越过观测下限时不抢在 ComfyUI DynamicVRAM 分配器之前中断健康 prompt，而是在当前任务完成后清理运行时。真实 CUDA OOM 或 ComfyUI workflow 错误仍会使请求失败。
@@ -287,6 +287,8 @@ python -m fake_ollama --config ./config.json --admin-host 127.0.0.1 --admin-port
 `generic_openai_targets` 用于带生命周期管理的 OpenAI-compatible 聊天 / 多模态 adapter。每项至少设置 `name`、`base_url` 和 `models`；`auth_token` 是网关到该 adapter 的出站凭据，与接口的 `access_tokens` 分开。
 
 可配置 `auto_start`、`start_command`、`stop_command`、`cwd` 和空闲回收；默认 `startup_timeout_seconds=120`、`health_path="/health"`、`stop_timeout_seconds=30`。`max_concurrent_requests` 大于 0 时启用网关队列；`request_read_timeout_seconds` 留空沿用全局超时，非正值关闭出站读取超时。服务所有权仍遵循[生命周期规则](#热重载与运行时安全)。
+
+`auto_start` 默认关闭。显式开启后，首次推理请求可以按需启动目标。Dashboard 的 **Upstream Events** 会折叠注册目标或再次启动子进程之前的日志，也会折叠最后更新时间早于所选时间范围的日志。展开 **Earlier log entries** 可以查看内容和最后更新时间。网关检测到的启动失败会单独显示。启动脚本可向 stderr 写入 `[startup]`、`[ready]` 和 `[error]` 分别表示等待、就绪和失败。
 
 Mage-VL 的安装、路径、请求大小限制及自动停机鉴权见[伴生服务说明](services/mage_vl/README.md)。将 [Windows 本地配置示例](config/examples/config.windows-local.json) 中相关 target、profile 和 exposure 合并进自己的配置，替换路径和凭据；最小 `config.json.example` 不包含本地模型服务。
 

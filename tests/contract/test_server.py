@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Any, Dict, List
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -12,6 +14,38 @@ from fastapi.testclient import TestClient
 
 from fake_ollama.config import Settings
 from fake_ollama.server import _apply_thinking_config, create_app, request_shutdown
+
+
+@pytest.mark.parametrize("with_targets", [False, True], ids=["no-config-file", "configured-models"])
+async def test_default_startup_does_not_load_models(tmp_path, monkeypatch, with_targets):
+    # Keep an idle gateway from occupying VRAM, even when local models and
+    # their launch commands have already been configured.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FAKE_OLLAMA_CONFIG", raising=False)
+    if with_targets:
+        config = {
+            "ollama_targets": [{"name": "ollama", "models": [{"name": "m"}]}],
+            "llama_cpp_targets": [{"name": "llama", "model": "m"}],
+            "generic_openai_targets": [{"name": "adapter", "models": [{"name": "m"}]}],
+            "decision_targets": [{"name": "decision", "models": [{"name": "m"}]}],
+            "comfyui_targets": [{"name": "comfy", "model": "image"}],
+        }
+        for targets in config.values():
+            targets[0]["start_command"] = "fixture-launcher"
+        (tmp_path / "config.json").write_text(json.dumps(config), encoding="utf-8")
+
+    launch = AsyncMock(side_effect=AssertionError("Gateway startup launched a model process"))
+    upstream = AsyncMock(side_effect=AssertionError("Gateway startup contacted a model backend"))
+    monkeypatch.setattr("fake_ollama.process_utils._spawn", launch)
+    monkeypatch.setattr(httpx.AsyncClient, "send", upstream)
+    app = create_app()
+    async with app.router.lifespan_context(app):
+        await asyncio.sleep(0)  # Also give any scheduled startup work a turn.
+        sample = await app.state.dashboard_state.sample(app)
+        assert sample["models"] == {}
+        assert sample["models_memory"] == {}
+        launch.assert_not_called()
+        upstream.assert_not_called()
 
 
 def _build_sse(events: List[Dict[str, Any]]) -> bytes:

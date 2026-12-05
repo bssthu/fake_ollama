@@ -11,6 +11,7 @@ import asyncio
 import json
 import logging
 import math
+import os
 import re
 import time
 from collections import deque
@@ -84,9 +85,12 @@ _STDERR_EVENT_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     (
         "error",
         re.compile(
-            r"(?i)\b(error|abort(?:ed)?|failed|out of memory|cuda\s+error|cublas\s+error)\b"
+            r"(?i)\b(error|abort(?:ed)?|failed|out of memory|cuda\s+error|cublas\s+error"
+            r"|timed out waiting for|process exited while starting)\b"
         ),
     ),
+    ("startup", re.compile(r"^\[startup\] ")),
+    ("ready", re.compile(r"^\[ready\] ")),
 )
 
 
@@ -164,6 +168,8 @@ class LlamaCppClient:
         self._launch_env = launch_env
         self._target_log_label = target_log_label
         self.target_id = f"{target_prefix}:{target_name}"
+        self._previous_stderr = self._stderr_checkpoint()
+        self._last_start_failure: Optional[Dict[str, Any]] = None
         self._vram_coordinator = vram_coordinator
         self._memory_coordinator = memory_coordinator
         if client is not None:
@@ -578,6 +584,13 @@ class LlamaCppClient:
             stem = f"{stem}-{re.sub(r'[^A-Za-z0-9._-]+', '_', host)}"
         return Path("logs") / f"{stem}.err.log"
 
+    def _stderr_checkpoint(self) -> Optional[os.stat_result]:
+        path = self._stderr_log_path()
+        try:
+            return path.stat() if path else None
+        except OSError:
+            return None
+
     async def _healthy(self) -> bool:
         try:
             resp = await self._client.get(
@@ -600,6 +613,7 @@ class LlamaCppClient:
         await self._ensure_vram(model, estimated_vram_gb)
         await self._ensure_memory(model, estimated_memory_gb)
         if healthy:
+            self._last_start_failure = None
             if privacy_mode_enabled() and not self._started_by_us:
                 raise httpx.ConnectError('隐私模式禁止复用不属于本服务的现有模型进程')
             return True
@@ -613,6 +627,7 @@ class LlamaCppClient:
 
         async with self._start_lock:
             if await self._healthy():
+                self._last_start_failure = None
                 if privacy_mode_enabled() and not self._started_by_us:
                     raise httpx.ConnectError('隐私模式禁止复用不属于本服务的现有模型进程')
                 return True
@@ -621,62 +636,75 @@ class LlamaCppClient:
                     "llama.cpp target is unavailable and fake-ollama is shutting down; "
                     "refusing auto-start"
                 )
-            await runtime_ownership.discard_finished_process(self, inspect=process_tree_running, terminate=terminate_process_tree)
-            if self._ownership.process is None and not self._started_by_us:
-                stderr_log = self._stderr_log_path()
-                if stderr_log is not None:
-                    logger.info(
-                        "[%s] capturing llama-server stderr to %s",
-                        self.target_id,
-                        stderr_log,
-                    )
-                if self._start_argv:
-                    logger.info(
-                        "starting llama.cpp target %s with configured argv",
-                        self.target_id,
-                    )
-                    self._process = await create_managed_subprocess_exec(
-                        self._start_argv,
-                        cwd=self._cwd,
-                        env=self._launch_env,
-                        stderr=stderr_log,
-                    )
-                else:
-                    logger.info("starting llama.cpp target %s with configured command", self.target_id)
-                    self._process = await create_managed_subprocess_shell(
-                        self._start_command,
-                        cwd=self._cwd,
-                        env=self._launch_env,
-                        stderr=stderr_log,
-                    )
-                self._started_by_us = True
-                self._ownership.capture(self)
+            try:
+                return await self._start_and_wait()
+            except (OSError, httpx.ConnectError) as exc:
+                if not self._shutdown_requested:
+                    self._last_start_failure = {"type": "error", "text": str(exc), "ts": time.time()}
+                if isinstance(exc, OSError):
+                    raise httpx.ConnectError(f"Could not launch {self.target_id}: {exc}") from exc
+                raise
 
-            deadline = time.monotonic() + self._startup_timeout
-            while time.monotonic() < deadline:
-                if await self._healthy():
-                    logger.info("llama.cpp target ready at %s", self._base)
-                    return True
-                # Surface early subprocess death instead of silently waiting
-                # the full startup_timeout. Common causes: binary_path points
-                # to a directory, missing GGUF, port already bound, etc.
-                proc = self._process
-                if proc is not None and proc.returncode is not None and proc.returncode != 0:
-                    rc = proc.returncode
-                    # Retain process-tree ownership even after launcher failure.
-                    raise httpx.ConnectError(
-                        f"llama.cpp target process exited with code {rc} before "
-                        f"becoming healthy. Check the start_command / binary_path / "
-                        "model_path and the runtime stderr log."
-                    )
-                if self._shutdown_requested:
-                    raise httpx.ConnectError(
-                        "fake-ollama is shutting down; aborting llama.cpp startup wait"
-                    )
-                await asyncio.sleep(1.0)
-            raise httpx.ConnectError(
-                f"llama.cpp target did not become healthy within {self._startup_timeout}s"
-            )
+    async def _start_and_wait(self) -> bool:
+        await runtime_ownership.discard_finished_process(self, inspect=process_tree_running, terminate=terminate_process_tree)
+        if self._ownership.process is None and not self._started_by_us:
+            self._previous_stderr = self._stderr_checkpoint()
+            self._last_start_failure = None
+            stderr_log = self._stderr_log_path()
+            if stderr_log is not None:
+                logger.info(
+                    "[%s] capturing llama-server stderr to %s",
+                    self.target_id,
+                    stderr_log,
+                )
+            if self._start_argv:
+                logger.info(
+                    "starting llama.cpp target %s with configured argv",
+                    self.target_id,
+                )
+                self._process = await create_managed_subprocess_exec(
+                    self._start_argv,
+                    cwd=self._cwd,
+                    env=self._launch_env,
+                    stderr=stderr_log,
+                )
+            else:
+                logger.info("starting llama.cpp target %s with configured command", self.target_id)
+                self._process = await create_managed_subprocess_shell(
+                    self._start_command,
+                    cwd=self._cwd,
+                    env=self._launch_env,
+                    stderr=stderr_log,
+                )
+            self._started_by_us = True
+            self._ownership.capture(self)
+
+        deadline = time.monotonic() + self._startup_timeout
+        while time.monotonic() < deadline:
+            if await self._healthy():
+                self._last_start_failure = None
+                logger.info("llama.cpp target ready at %s", self._base)
+                return True
+            # Surface early subprocess death instead of silently waiting
+            # the full startup_timeout. Common causes: binary_path points
+            # to a directory, missing GGUF, port already bound, etc.
+            proc = self._process
+            if proc is not None and proc.returncode is not None and proc.returncode != 0:
+                rc = proc.returncode
+                # Retain process-tree ownership even after launcher failure.
+                raise httpx.ConnectError(
+                    f"llama.cpp target process exited with code {rc} before "
+                    f"becoming healthy. Check the start_command / binary_path / "
+                    "model_path and the runtime stderr log."
+                )
+            if self._shutdown_requested:
+                raise httpx.ConnectError(
+                    "fake-ollama is shutting down; aborting llama.cpp startup wait"
+                )
+            await asyncio.sleep(1.0)
+        raise httpx.ConnectError(
+            f"llama.cpp target did not become healthy within {self._startup_timeout}s"
+        )
 
     async def chat(
         self,
@@ -1021,6 +1049,8 @@ class LlamaCppClient:
         not a bug here, just data we can't surface — we report the reason
         instead of raising so the dashboard keeps rendering everything else.
         """
+        if self._auto_start and not self._used_since_last_stop and self._ownership.process is None:
+            return {"slots": None, "error": None, "state": "on_demand"}
         url = self._base + "/slots"
         try:
             resp = await self._client.get(
@@ -1101,44 +1131,45 @@ class LlamaCppClient:
         the upstream is actually doing right now.
         """
         path = self._stderr_log_path()
+        failure = self._last_start_failure
         empty: Dict[str, Any] = {
             "path": str(path) if path else None,
             "available": False,
             "mtime": None,
             "size": None,
-            "events": [],
+            "events": [failure] if failure else [],
         }
         if path is None:
             return empty
 
-        def _tail() -> Optional[Tuple[float, int, bytes]]:
-            try:
-                stat = path.stat()
-            except OSError:
-                return None
-            try:
-                with open(path, "rb") as fh:
-                    if stat.st_size > max_bytes:
-                        fh.seek(-max_bytes, 2)
-                    raw = fh.read()
-                return stat.st_mtime, stat.st_size, raw
-            except OSError:
-                return None
+        checkpoint = self._previous_stderr
 
-        result = await asyncio.to_thread(_tail)
-        if result is None:
+        def _tail() -> Tuple[os.stat_result, int, bytes]:
+            with open(path, "rb") as fh:
+                stat = os.fstat(fh.fileno())
+                start = max(0, stat.st_size - max_bytes)
+                if start:
+                    fh.seek(start - 1)
+                    if fh.read(1) != b"\n":
+                        fh.readline(max_bytes)
+                return stat, fh.tell(), fh.read(max_bytes)
+
+        try:
+            stat, offset, raw = await asyncio.to_thread(_tail)
+        except FileNotFoundError:
             return empty
-        mtime, size, raw = result
-        text = raw.decode("utf-8", errors="replace")
-        lines = text.split("\n")
-        # Drop the first line if we seeked into the middle of one — it's
-        # almost certainly truncated and would confuse the pattern match.
-        if size > max_bytes and len(lines) > 1:
-            lines = lines[1:]
+        except OSError as exc:
+            return {**empty, "error": str(exc)}
+        # Captures append across restarts. Only the bytes already present at
+        # registration or relaunch belong to history, even in a mixed file.
+        boundary = 0
+        if checkpoint and os.path.samestat(stat, checkpoint) and stat.st_size >= checkpoint.st_size:
+            boundary = checkpoint.st_size
 
         events: List[Dict[str, Any]] = []
-        for raw_line in lines:
-            line = _ANSI_ESCAPE_RE.sub("", raw_line).rstrip()
+        for raw_line in raw.splitlines(keepends=True):
+            offset += len(raw_line)
+            line = _ANSI_ESCAPE_RE.sub("", raw_line.decode("utf-8", errors="replace")).rstrip()
             if not line:
                 continue
             for kind, pattern in _STDERR_EVENT_PATTERNS:
@@ -1146,6 +1177,8 @@ class LlamaCppClient:
                 if m is None:
                     continue
                 ev: Dict[str, Any] = {"type": kind, "text": line}
+                if offset <= boundary:
+                    ev["historical"] = True
                 gd = m.groupdict() if hasattr(m, "groupdict") else {}
                 if gd:
                     parsed: Dict[str, Any] = {}
@@ -1160,12 +1193,15 @@ class LlamaCppClient:
                         ev["fields"] = parsed
                 events.append(ev)
                 break
+        if failure:
+            events.append(failure)
         if limit > 0 and len(events) > limit:
             events = events[-limit:]
         return {
             "path": str(path),
             "available": True,
-            "mtime": mtime,
-            "size": size,
+            "mtime": stat.st_mtime,
+            "history_mtime": checkpoint.st_mtime if boundary else None,
+            "size": stat.st_size,
             "events": events,
         }
