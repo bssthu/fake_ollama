@@ -52,6 +52,7 @@
    }
  }
  * { box-sizing: border-box; }
+ [hidden] { display: none !important; }
  body {
    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
    max-width: 1440px;
@@ -65,39 +66,53 @@
    top: 0;
    z-index: 50;
    background: var(--bg);
-   padding: 0.75rem 0 0.65rem;
+   padding: 0.72rem 0 0.62rem;
    border-bottom: 1px solid var(--border);
-   margin-bottom: 0.75rem;
+   margin-bottom: 0.7rem;
    display: flex;
    flex-wrap: wrap;
    align-items: center;
    justify-content: space-between;
-   gap: 0.6rem 1rem;
+   gap: 0.55rem 1rem;
  }
- .topbar-title { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
- .topbar h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
- .sub { color: var(--subtle); font-size: 0.84rem; }
+ .topbar-title { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
+ .topbar h1 { margin: 0; font-size: 1.22rem; letter-spacing: -0.01em; }
+ .sub { color: var(--subtle); font-size: 0.82rem; }
  .sub code { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
+ .kbd-hint {
+   display: inline-block;
+   margin-left: 0.35rem;
+   padding: 0.05rem 0.35rem;
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.72rem;
+   border: 1px solid var(--border);
+   border-radius: 4px;
+   background: var(--surface-subtle);
+   color: var(--subtle);
+ }
  .warn {
    background: var(--warn-bg);
    color: var(--warn-text);
-   padding: 0.55rem 0.85rem;
+   padding: 0.5rem 0.85rem;
    border-left: 3px solid var(--warn-border);
    border-radius: 5px;
-   margin-bottom: 1rem;
-   font-size: 0.86rem;
+   margin-bottom: 0.9rem;
+   font-size: 0.84rem;
    line-height: 1.45;
  }
  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1.2rem; align-items: start; }
  .content { min-width: 0; }
+
+ /* Compact Accordion Sidenav */
  .sidenav {
    position: sticky;
    top: 4.4rem;
    max-height: calc(100vh - 5rem);
    overflow-y: auto;
+   scrollbar-width: thin;
    border: 1px solid var(--border);
    border-radius: 8px;
-   padding: 0.35rem 0 0.5rem;
+   padding: 0.3rem 0 0.45rem;
    background: var(--surface);
  }
  .nav-mobile-toggle {
@@ -112,73 +127,111 @@
    padding: 0.55rem 0.8rem;
  }
  .sidenav h3 {
-   font-size: 0.72rem;
+   font-size: 0.7rem;
    text-transform: uppercase;
    letter-spacing: 0.06em;
    color: var(--subtle);
-   margin: 0.35rem 0.75rem 0.25rem;
+   margin: 0.3rem 0.7rem 0.2rem;
    font-weight: 700;
  }
  .sidenav .nav-section {
-   padding: 0.55rem 0.75rem 0.15rem;
-   font-size: 0.73rem;
+   padding: 0.45rem 0.7rem 0.15rem;
+   font-size: 0.69rem;
    text-transform: uppercase;
    letter-spacing: 0.05em;
-   color: var(--muted);
+   color: var(--subtle);
    font-weight: 700;
    border-top: 1px solid var(--border-soft);
-   margin-top: 0.25rem;
+   margin-top: 0.22rem;
  }
  .sidenav .nav-section:first-of-type { border-top: 0; margin-top: 0; }
- .sidenav .nav-section small {
-   display: block;
-   margin-top: 0.12rem;
-   color: var(--subtle);
-   font-size: 0.72rem;
-   font-weight: 400;
-   text-transform: none;
-   letter-spacing: normal;
-   line-height: 1.3;
- }
- .sidenav a {
-   display: block;
-   padding: 0.36rem 0.75rem 0.36rem 0.95rem;
+ .sidenav a.nav-group-link {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 0.35rem;
+   padding: 0.34rem 0.6rem 0.34rem 0.7rem;
    text-decoration: none;
    color: var(--text);
    border-left: 3px solid transparent;
-   font-size: 0.88rem;
-   line-height: 1.3;
+   font-size: 0.84rem;
+   line-height: 1.25;
+ }
+ .sidenav a.nav-group-link:hover { background: var(--surface-subtle); }
+ .sidenav a.nav-group-link.active {
+   border-left-color: var(--accent);
+   background: var(--accent-soft);
+   font-weight: 600;
+   color: var(--accent-text);
+ }
+ .nav-group-label {
+   display: flex;
+   align-items: center;
+   gap: 0.4rem;
+   min-width: 0;
    overflow-wrap: anywhere;
  }
- .sidenav a:hover { background: var(--surface-subtle); }
- .sidenav a.active { border-left-color: var(--accent); background: var(--accent-soft); font-weight: 600; color: var(--accent-text); }
- .sidenav a small { display: block; font-size: 0.73rem; color: var(--subtle); font-weight: 400; margin-top: 0.1rem; }
- .sidenav .subnav { display: flex; flex-direction: column; }
+ .nav-dot {
+   width: 7px;
+   height: 7px;
+   border-radius: 50%;
+   background: var(--nav-accent, var(--accent));
+   flex: none;
+ }
+ .nav-count {
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.7rem;
+   padding: 0.05rem 0.36rem;
+   border-radius: 999px;
+   background: var(--surface-subtle);
+   color: var(--subtle);
+   border: 1px solid var(--border-soft);
+   flex: none;
+ }
+ .sidenav a.nav-group-link.active .nav-count {
+   background: var(--surface);
+   color: var(--accent-text);
+   border-color: var(--accent-soft);
+ }
+ .sidenav .subnav {
+   display: flex;
+   flex-direction: column;
+   max-height: 38vh;
+   overflow-y: auto;
+   scrollbar-width: thin;
+   background: var(--surface-subtle);
+   border-top: 1px solid var(--border-soft);
+   border-bottom: 1px solid var(--border-soft);
+ }
+ .sidenav .subnav.subnav-collapsed { display: none; }
  .sidenav .subnav a {
-   padding: 0.22rem 0.6rem 0.22rem 1.45rem;
-   font-size: 0.81rem;
+   display: block;
+   padding: 0.22rem 0.55rem 0.22rem 1.35rem;
+   text-decoration: none;
+   font-size: 0.78rem;
    border-left: 3px solid transparent;
    color: var(--muted);
    overflow-wrap: anywhere;
    word-break: break-word;
+   line-height: 1.28;
  }
- .sidenav .subnav a:hover { background: var(--surface-subtle); color: var(--text); }
+ .sidenav .subnav a:hover { background: var(--surface-hover); color: var(--text); }
  .sidenav .subnav a.active { border-left-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
- .sidenav .subnav a .idx { display: inline-block; min-width: 1.5em; color: var(--subtle); font-family: ui-monospace, Consolas, monospace; font-size: 0.73rem; }
- .sidenav .subnav .empty { padding: 0.2rem 0.6rem 0.2rem 1.45rem; font-size: 0.76rem; color: var(--subtle); font-style: italic; }
- .sidenav .nav-filter { padding: 0.45rem 0.6rem 0.5rem; border-bottom: 1px solid var(--border-soft); }
+ .sidenav .subnav a .idx { display: inline-block; min-width: 1.5em; color: var(--subtle); font-family: ui-monospace, Consolas, monospace; font-size: 0.71rem; }
+ .sidenav .subnav .empty { padding: 0.2rem 0.55rem 0.2rem 1.35rem; font-size: 0.74rem; color: var(--subtle); font-style: italic; }
+ .sidenav .nav-filter { padding: 0.4rem 0.55rem 0.45rem; border-bottom: 1px solid var(--border-soft); }
  .sidenav .nav-filter input {
    width: 100%;
-   padding: 0.32rem 0.5rem;
-   font-size: 0.82rem;
+   padding: 0.3rem 0.45rem;
+   font-size: 0.8rem;
    font-family: inherit;
    border: 1px solid var(--border);
    border-radius: 5px;
    background: var(--surface-subtle);
    color: var(--text);
  }
- .sidenav .nav-filter-count { font-size: 0.73rem; color: var(--subtle); margin-top: 0.25rem; }
- .sidenav .nav-empty { padding: 0.4rem 0.75rem; font-size: 0.8rem; color: var(--subtle); font-style: italic; }
+ .sidenav .nav-filter-count { font-size: 0.72rem; color: var(--subtle); margin-top: 0.22rem; }
+ .sidenav .nav-empty { padding: 0.4rem 0.7rem; font-size: 0.78rem; color: var(--subtle); font-style: italic; }
 
  @media (max-width: 760px) {
    body { padding: 0 0.75rem 2rem; }
@@ -188,25 +241,27 @@
    .sidenav.mobile-collapsed .nav-body { display: none; }
  }
 
+ .view-hidden { display: none !important; }
+
  .section-super {
-   margin: 0 0 0.85rem 0;
-   padding: 0.65rem 0.9rem;
+   margin: 0 0 0.8rem 0;
+   padding: 0.6rem 0.85rem;
    border: 1px solid var(--border);
    border-radius: 7px;
    background: var(--accent-soft);
  }
  .section-super .section-title {
-   font-size: 0.78rem;
+   font-size: 0.76rem;
    text-transform: uppercase;
    letter-spacing: 0.06em;
    color: var(--accent-text);
    font-weight: 700;
  }
- .section-super .section-hint { margin-top: 0.18rem; color: var(--muted); font-size: 0.85rem; }
+ .section-super .section-hint { margin-top: 0.16rem; color: var(--muted); font-size: 0.84rem; }
 
  section.group-section {
    --group-accent: var(--accent);
-   margin-bottom: 1.5rem;
+   margin-bottom: 1.4rem;
    scroll-margin-top: 4.8rem;
  }
  section.group-section[data-group="model_sources_ollama"] { --group-accent: #059669; }
@@ -218,9 +273,9 @@
  section.group-section[data-group="interface_api"] { --group-accent: #4f46e5; }
 
  section.group-section > h2 {
-   margin: 0 0 0.25rem 0;
+   margin: 0 0 0.22rem 0;
    font-size: 1.05rem;
-   padding-bottom: 0.3rem;
+   padding-bottom: 0.28rem;
    border-bottom: 2px solid var(--group-accent);
    display: flex;
    align-items: center;
@@ -234,7 +289,17 @@
    display: inline-block;
    flex: none;
  }
- section.group-section > .group-hint { color: var(--subtle); font-size: 0.84rem; margin-bottom: 0.65rem; }
+ section.group-section > .group-hint { color: var(--subtle); font-size: 0.83rem; margin-bottom: 0.6rem; }
+
+ .group-pager {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   gap: 0.8rem;
+   margin-top: 1.1rem;
+   padding-top: 0.85rem;
+   border-top: 1px solid var(--border-soft);
+ }
 
  .field {
    border: 1px solid var(--border);
@@ -243,6 +308,7 @@
    margin-bottom: var(--gap);
    background: var(--surface);
  }
+ .field.nav-flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow 1.2s ease-out; }
  .field > label { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.9rem; }
  .field .desc { color: var(--subtle); font-size: 0.8rem; margin: 0.15rem 0 0.4rem 0; line-height: 1.45; }
  .req-badge { color: var(--danger); font-weight: 500; font-size: 0.78rem; }
@@ -294,8 +360,19 @@
    align-items: center;
    justify-content: space-between;
    flex-wrap: wrap;
-   gap: 0.4rem;
+   gap: 0.45rem;
    margin-bottom: 0.45rem;
+ }
+ .group-toolbar-left { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+ .group-toolbar-left input[type=search] {
+   width: 220px;
+   max-width: 100%;
+   padding: 0.24rem 0.48rem;
+   font-size: 0.8rem;
+   border: 1px solid var(--border);
+   border-radius: 5px;
+   background: var(--surface);
+   color: var(--text);
  }
  .group-count { font-size: 0.78rem; color: var(--subtle); font-weight: 600; }
  .group-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
@@ -309,13 +386,16 @@
    scroll-margin-top: 4.8rem;
    overflow: hidden;
  }
- .group .item.nav-flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow 1.2s ease-out; }
+ .group .item.nav-flash, tr.nav-flash {
+   box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--accent);
+   transition: box-shadow 1.2s ease-out;
+ }
  .item-head {
    display: flex;
    align-items: center;
    justify-content: space-between;
    gap: 0.6rem;
-   padding: 0.48rem 0.65rem;
+   padding: 0.46rem 0.65rem;
    background: var(--surface-subtle);
    cursor: pointer;
    user-select: none;
@@ -324,7 +404,7 @@
  .item-head-main {
    display: flex;
    align-items: center;
-   gap: 0.45rem;
+   gap: 0.42rem;
    min-width: 0;
    flex: 1;
    flex-wrap: wrap;
@@ -338,36 +418,75 @@
  }
  .item-idx {
    font-family: ui-monospace, Consolas, monospace;
-   font-size: 0.75rem;
+   font-size: 0.73rem;
    color: var(--subtle);
-   padding: 0.05rem 0.35rem;
+   padding: 0.05rem 0.34rem;
    border-radius: 4px;
    background: var(--surface);
    border: 1px solid var(--border-soft);
  }
  .item-title {
    font-weight: 600;
-   font-size: 0.9rem;
+   font-size: 0.89rem;
    color: var(--text);
    overflow-wrap: anywhere;
  }
  .item-meta {
-   font-size: 0.78rem;
+   font-size: 0.76rem;
    color: var(--subtle);
    font-family: ui-monospace, Consolas, monospace;
    overflow: hidden;
    text-overflow: ellipsis;
    white-space: nowrap;
-   max-width: 44ch;
+   max-width: 40ch;
  }
- .item-head-actions { display: flex; align-items: center; gap: 0.35rem; flex: none; }
+ .item-head-actions { display: flex; align-items: center; gap: 0.35rem; flex: none; flex-wrap: wrap; }
  .item-body {
-   padding: 0.6rem 0.65rem 0.35rem;
+   padding: 0.55rem 0.65rem 0.35rem;
    border-top: 1px solid var(--border-soft);
  }
  .group .item.collapsed > .item-body { display: none; }
 
- /* Compact table for exposed_models and source models */
+ /* Cross-reference bar & pills (Source <-> Exposure <-> Profile) */
+ .xref-bar {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 0.38rem 0.5rem;
+   padding: 0.4rem 0.6rem;
+   margin-bottom: 0.5rem;
+   border: 1px solid var(--border-soft);
+   border-radius: 5px;
+   background: var(--surface-subtle);
+   font-size: 0.76rem;
+ }
+ .xref-label { color: var(--subtle); font-weight: 600; }
+ .xref-chip {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.22rem;
+   padding: 0.12rem 0.44rem;
+   font-size: 0.74rem;
+   font-family: ui-monospace, Consolas, monospace;
+   border-radius: 999px;
+   border: 1px solid var(--border);
+   background: var(--surface);
+   color: var(--accent-text);
+   cursor: pointer;
+   text-decoration: none;
+   line-height: 1.3;
+ }
+ .xref-chip:hover { background: var(--accent-soft); border-color: var(--accent); }
+ .xref-chip.create {
+   color: var(--ok);
+   border-style: dashed;
+   font-family: inherit;
+   font-weight: 600;
+ }
+ .xref-chip.create:hover { background: var(--ok-soft); border-color: var(--ok); }
+ .xref-muted { color: var(--subtle); font-style: italic; }
+
+ /* Compact table for exposed_models, source models, and model_profiles */
  .compact-table-wrap {
    width: 100%;
    overflow-x: auto;
@@ -381,29 +500,38 @@
    align-items: center;
    justify-content: space-between;
    gap: 0.5rem;
-   padding: 0.4rem 0.6rem;
+   padding: 0.42rem 0.6rem;
    border-bottom: 1px solid var(--border-soft);
    background: var(--surface-subtle);
    flex-wrap: wrap;
  }
- .compact-table-bar input[type=search] {
-   max-width: 240px;
-   padding: 0.22rem 0.45rem;
+ .compact-table-bar-filters {
+   display: flex;
+   align-items: center;
+   gap: 0.4rem;
+   flex-wrap: wrap;
+ }
+ .compact-table-bar input[type=search],
+ .compact-table-bar select {
+   width: auto;
+   min-width: 150px;
+   max-width: 230px;
+   padding: 0.24rem 0.45rem;
    font-size: 0.8rem;
  }
  .compact-table {
    width: 100%;
    border-collapse: collapse;
-   font-size: 0.84rem;
+   font-size: 0.83rem;
  }
  .compact-table th, .compact-table td {
-   padding: 0.32rem 0.45rem;
+   padding: 0.34rem 0.48rem;
    border-bottom: 1px solid var(--border-soft);
    text-align: left;
    vertical-align: middle;
  }
  .compact-table th {
-   font-size: 0.76rem;
+   font-size: 0.75rem;
    color: var(--muted);
    background: var(--surface-subtle);
    font-weight: 600;
@@ -411,33 +539,63 @@
  }
  .compact-table tr:last-child td { border-bottom: 0; }
  .compact-table td.col-idx {
-   width: 2.2rem;
+   width: 2.4rem;
    color: var(--subtle);
    font-family: ui-monospace, Consolas, monospace;
-   font-size: 0.75rem;
+   font-size: 0.74rem;
    text-align: right;
+   white-space: nowrap;
  }
- .compact-table td.col-act { width: 2.2rem; text-align: center; }
+ .compact-table td.col-act { width: 2.2rem; text-align: center; white-space: nowrap; }
  .compact-table td input[type=text] {
-   padding: 0.26rem 0.4rem;
-   font-size: 0.84rem;
+   padding: 0.25rem 0.4rem;
+   font-size: 0.83rem;
    font-family: ui-monospace, Consolas, monospace;
  }
  .compact-table tr.mismatch { background: var(--warn-bg); }
+ .route-cell { display: flex; align-items: center; gap: 0.32rem; flex-wrap: wrap; }
  .route-badge {
    display: inline-block;
    font-family: ui-monospace, Consolas, monospace;
-   font-size: 0.75rem;
+   font-size: 0.74rem;
    padding: 0.12rem 0.4rem;
    border-radius: 4px;
    white-space: nowrap;
-   max-width: 28ch;
+   max-width: 26ch;
    overflow: hidden;
    text-overflow: ellipsis;
  }
  .route-badge.ok { background: var(--surface-subtle); color: var(--muted); }
  .route-badge.warn { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
+ /* Model Profiles overview table rows */
+ .profile-summary-row { cursor: pointer; }
+ .profile-summary-row:hover { background: var(--surface-subtle); }
+ .profile-summary-row.expanded { background: var(--accent-soft); }
+ .profile-detail-row.collapsed { display: none; }
+ .profile-detail-cell {
+   padding: 0.65rem 0.75rem !important;
+   background: var(--surface-subtle);
+   border-bottom: 2px solid var(--border) !important;
+ }
+ .cap-chips { display: flex; flex-wrap: wrap; gap: 0.22rem; }
+ .cap-chip {
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.7rem;
+   padding: 0.08rem 0.35rem;
+   border-radius: 4px;
+   background: var(--surface-subtle);
+   border: 1px solid var(--border-soft);
+   color: var(--muted);
+   white-space: nowrap;
+ }
+ .mono-cell {
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.78rem;
+   white-space: nowrap;
+ }
+
+ /* Modals & Ctrl+K Command Palette */
  .modal-back {
    position: fixed;
    inset: 0;
@@ -446,20 +604,21 @@
    display: flex;
    align-items: center;
    justify-content: center;
+   padding: 1rem;
  }
  .modal {
    background: var(--surface);
    color: var(--text);
    border: 1px solid var(--border);
-   border-radius: 8px;
+   border-radius: 9px;
    padding: 1rem 1.2rem;
-   max-width: 580px;
-   width: 92%;
+   max-width: 620px;
+   width: 100%;
    max-height: 82vh;
    display: flex;
    flex-direction: column;
    gap: 0.6rem;
-   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
  }
  .modal h2 { margin: 0; font-size: 1.05rem; }
  .modal .modal-body {
@@ -489,12 +648,103 @@
  .modal .modal-foot { display: flex; justify-content: flex-end; gap: 0.5rem; }
  .modal .modal-tools { display: flex; gap: 0.5rem; align-items: center; font-size: 0.84rem; flex-wrap: wrap; }
 
+ /* Quick Jump Palette */
+ .palette-modal {
+   max-width: 660px;
+   padding: 0.75rem;
+   gap: 0.5rem;
+   align-self: flex-start;
+   margin-top: 7vh;
+ }
+ .palette-input {
+   width: 100%;
+   padding: 0.58rem 0.75rem;
+   font-size: 0.95rem;
+   border: 1px solid var(--accent);
+   border-radius: 6px;
+   background: var(--surface-subtle);
+   color: var(--text);
+   outline: none;
+ }
+ .palette-list {
+   max-height: 56vh;
+   overflow-y: auto;
+   display: flex;
+   flex-direction: column;
+   gap: 2px;
+ }
+ .palette-item {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 0.65rem;
+   padding: 0.48rem 0.65rem;
+   border-radius: 6px;
+   cursor: pointer;
+   text-align: left;
+   border: 0;
+   background: transparent;
+   width: 100%;
+ }
+ .palette-item:hover, .palette-item.selected {
+   background: var(--accent-soft);
+ }
+ .palette-item-main {
+   display: flex;
+   align-items: center;
+   gap: 0.5rem;
+   min-width: 0;
+   flex: 1;
+ }
+ .palette-kind {
+   font-size: 0.69rem;
+   font-weight: 700;
+   padding: 0.1rem 0.38rem;
+   border-radius: 4px;
+   background: var(--surface-subtle);
+   border: 1px solid var(--border-soft);
+   color: var(--muted);
+   flex: none;
+   min-width: 4.4rem;
+   text-align: center;
+ }
+ .palette-kind.source { color: #0284c7; }
+ .palette-kind.exposure { color: #4f46e5; }
+ .palette-kind.profile { color: #059669; }
+ .palette-kind.section { color: #d97706; }
+ .palette-title {
+   font-weight: 600;
+   font-size: 0.86rem;
+   color: var(--text);
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+ }
+ .palette-sub {
+   font-size: 0.75rem;
+   color: var(--subtle);
+   font-family: ui-monospace, Consolas, monospace;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   max-width: 34ch;
+   flex: none;
+ }
+ .palette-foot {
+   display: flex;
+   justify-content: space-between;
+   font-size: 0.74rem;
+   color: var(--subtle);
+   padding: 0.2rem 0.25rem 0;
+   border-top: 1px solid var(--border-soft);
+ }
+
  .map-key { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
  .map-key input { flex: 1; }
 
  button {
-   padding: 0.35rem 0.75rem;
-   font-size: 0.85rem;
+   padding: 0.34rem 0.72rem;
+   font-size: 0.84rem;
    font-family: inherit;
    border: 1px solid var(--border);
    border-radius: 5px;
@@ -518,13 +768,13 @@
  }
  button.danger { color: var(--danger); border-color: var(--border); }
  button.danger:hover { background: var(--danger-soft); border-color: var(--danger); }
- button.detect { font-size: 0.78rem; padding: 0.2rem 0.5rem; }
- button.icon-rm { padding: 0.15rem 0.45rem; font-size: 0.85rem; line-height: 1.1; }
- .row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
- #status { margin-left: 0.35rem; font-size: 0.86rem; min-height: 1.2em; font-weight: 500; }
+ button.detect { font-size: 0.77rem; padding: 0.2rem 0.48rem; }
+ button.icon-rm { padding: 0.14rem 0.44rem; font-size: 0.84rem; line-height: 1.1; }
+ .row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.42rem; }
+ #status { margin-left: 0.3rem; font-size: 0.84rem; min-height: 1.2em; font-weight: 500; }
  #status.ok { color: var(--ok); }
  #status.err { color: var(--danger); white-space: pre-wrap; }
- details > summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; }
+ details > summary { cursor: pointer; color: var(--muted); font-size: 0.86rem; }
  details pre {
    overflow-x: hidden; overflow-y: auto;
    max-height: 50vh;
@@ -547,10 +797,10 @@
     <span class="sub">file: <code id="path">(loading...)</code></span>
   </div>
   <div class="row">
+    <button type="button" id="quickJumpBtn" title="搜索并跳转到任意模型、来源、接口或配置项 (Ctrl+K)">快速跳转<span class="kbd-hint">Ctrl+K</span></button>
+    <button type="button" id="viewModeBtn" class="active-mode" title="切换按分组独立视图或整页连续滚动">分模块视图</button>
     <button class="primary" id="save">Save &amp; Reload</button>
     <button id="reload">Discard &amp; Reload</button>
-    <button id="collapseAll" type="button" title="折叠所有配置卡片">折叠全部卡片</button>
-    <button id="expandAll" type="button" title="展开所有配置卡片">展开全部卡片</button>
     <button id="rawmode" type="button">Toggle raw JSON</button>
     <span id="status"></span>
   </div>
@@ -568,7 +818,7 @@
     </button>
     <div class="nav-body" id="navBody">
       <div class="nav-filter">
-        <input type="search" id="navFilter" placeholder="过滤配置 / target / 模型…" autocomplete="off">
+        <input type="search" id="navFilter" placeholder="筛选目录 / 模型…" autocomplete="off">
         <div class="nav-filter-count" id="navFilterCount" hidden></div>
       </div>
       <h3>Sections</h3>
@@ -576,6 +826,7 @@
   </aside>
   <main class="content">
     <div id="form"></div>
+    <div id="groupPager" class="group-pager" hidden></div>
     <datalist id="dl-model-names"></datalist>
     <datalist id="dl-source-names"></datalist>
     <textarea id="raw" hidden aria-label="Raw config JSON"></textarea>
@@ -601,6 +852,7 @@ const ADMIN_BASE = (() => {
 })();
 
 const $form = document.getElementById('form');
+const $groupPager = document.getElementById('groupPager');
 const $raw = document.getElementById('raw');
 const $status = document.getElementById('status');
 const $path = document.getElementById('path');
@@ -608,12 +860,36 @@ const $schemaDump = document.getElementById('schemaDump');
 const $sidenav = document.getElementById('sidenav');
 const $navBody = document.getElementById('navBody');
 
+const GROUP_ACCENTS = {
+  model_sources_ollama: '#059669',
+  model_sources_llama_cpp: '#d97706',
+  model_sources_comfyui: '#7c3aed',
+  model_sources_decision: '#0891b2',
+  model_sources_generic_openai: '#0284c7',
+  interface_ollama: '#4f46e5',
+  interface_api: '#4f46e5',
+};
+
+const SOURCE_FIELD_KEYS = new Set([
+  'anthropic_upstreams',
+  'openai_upstreams',
+  'generic_openai_targets',
+  'decision_targets',
+  'ollama_targets',
+  'llama_cpp_targets',
+  'comfyui_targets',
+]);
+
 let SCHEMA = [];
 let GROUPS = [];
 let RAW_MODE = false;
+let FULL_SCROLL_MODE = false;
+let ACTIVE_SECTION_ID = null;
+let ALL_SECTIONS = [];
 const PROBED_MODEL_NAMES = new Set();
 const ALL_COLLAPSIBLE_CONTROLLERS = [];
-const EXPOSURE_VALIDATORS = [];
+const GRAPH_REFRESH_HOOKS = [];
+let _graphTimer = null;
 
 document.getElementById('navMobileToggle').addEventListener('click', () => {
   const collapsed = $sidenav.classList.toggle('mobile-collapsed');
@@ -640,6 +916,29 @@ function el(tag, props, ...children) {
     e.append(c.nodeType ? c : document.createTextNode(c));
   }
   return e;
+}
+
+function scheduleGraphRefresh(immediate = false) {
+  if (_graphTimer) {
+    clearTimeout(_graphTimer);
+    _graphTimer = null;
+  }
+  if (immediate) {
+    runGraphRefresh();
+    return;
+  }
+  _graphTimer = setTimeout(runGraphRefresh, 120);
+}
+
+function runGraphRefresh() {
+  _graphTimer = null;
+  const index = buildConfigIndex();
+  for (const fn of GRAPH_REFRESH_HOOKS) {
+    try { fn(index); } catch (err) { console.error(err); }
+  }
+  for (const b of subNavBuilders) {
+    try { b.rebuild(); } catch (err) { console.error(err); }
+  }
 }
 
 // ---- Renderers (each returns {node, read}) -------------------------
@@ -676,7 +975,6 @@ function makeScalar(field, value) {
     input = el('input', {type: 'text'});
     input.value = value == null ? '' : String(value);
   }
-  // Wire datalist-based autocomplete on text inputs (skips bool / number / secret).
   if ((field.type === 'string' || !field.type) && !field.secret && field.autocomplete) {
     if (field.autocomplete === 'model_names') {
       input.setAttribute('list', 'dl-model-names');
@@ -688,7 +986,6 @@ function makeScalar(field, value) {
       input.addEventListener('input', refreshSourceDatalist);
     }
   }
-  // Wrap secret/generate fields with toggle + generate buttons.
   if (field.secret || field.generate) {
     const row = el('div', {class: 'row', style: 'gap:0.4rem;'});
     input.style.flex = '1';
@@ -790,6 +1087,7 @@ function makeStringList(field, value) {
       wrap.removeChild(row);
       rows.splice(rows.indexOf(entry), 1);
       refreshEmpty();
+      scheduleGraphRefresh();
     }}, '×');
     const row = el('div', {class: 'entry'}, input, ...extras, rm);
     rows.push(entry);
@@ -990,77 +1288,304 @@ function makeObjectGroup(itemSchema, value) {
 function makeObject(field, value) {
   const wrap = el('div', {class: 'group'});
   const renderer = makeObjectGroup(field.item_schema, value || {});
-  wrap.append(renderer.node);
+  const chevEl = el('span', {class: 'item-chev'}, '▸');
+  const titleEl = el('strong', {class: 'item-title'}, field.nav_label || field.key);
+  const metaEl = el('span', {class: 'item-meta'}, '');
+
+  function refreshHeader() {
+    let val = {};
+    try { val = renderer.read() || {}; } catch (_) {}
+    const entries = Object.entries(val);
+    const preview = entries.slice(0, 4).map(([k, v]) => (
+      `${k}=${Array.isArray(v) ? '[' + v.length + ']' : v}`
+    )).join(', ');
+    metaEl.textContent = entries.length
+      ? `已启用 ${entries.length} 项 · ${preview}${entries.length > 4 ? '…' : ''}`
+      : '全部使用内置默认值';
+    metaEl.title = metaEl.textContent;
+  }
+
+  function setCollapsed(c) {
+    itemBox.classList.toggle('collapsed', !!c);
+    chevEl.textContent = c ? '▸' : '▾';
+  }
+  ALL_COLLAPSIBLE_CONTROLLERS.push({setAllCollapsed: setCollapsed});
+
+  const head = el('div', {class: 'item-head', onclick: () => {
+    setCollapsed(!itemBox.classList.contains('collapsed'));
+  }},
+    el('div', {class: 'item-head-main'}, chevEl, titleEl, metaEl),
+  );
+  const body = el('div', {class: 'item-body'}, renderer.node);
+  const itemBox = el('div', {class: 'item collapsed', style: 'margin-bottom:0;'}, head, body);
+  renderer.node.addEventListener('input', refreshHeader);
+  renderer.node.addEventListener('change', refreshHeader);
+  refreshHeader();
+  wrap.append(itemBox);
   return {
     node: wrap,
     read: () => renderer.read(),
+    _expandCard: () => setCollapsed(false),
   };
 }
 
-function isCompactTableField(field) {
-  return (field.key === 'exposed_models' || field.key === 'models')
-    && Array.isArray(field.item_schema)
-    && field.item_schema.every(sub => !sub.type || sub.type === 'string');
-}
+// ---- Live Cross-Reference Graph (Sources <-> Exposures <-> Profiles) ----
 
 function normalizeTaglessOllama(name) {
   const s = String(name || '').trim();
   return s.endsWith(':latest') ? s.slice(0, -7) : s;
 }
 
-function collectSourceModelsDirectory() {
-  const dir = new Map(); // sourceName -> {kind, models: Set}
-  function addSource(name, kind, models) {
-    const clean = String(name || '').trim();
-    if (!clean) return;
-    const set = new Set();
-    for (const m of models) {
-      if (m) set.add(String(m).trim());
-    }
-    dir.set(clean, {kind, models: set});
-  }
-  for (const {field, r} of topRenderers) {
-    if (!r || typeof r.read !== 'function') continue;
-    let arr;
-    try { arr = r.read(); } catch (_) { continue; }
-    if (!Array.isArray(arr)) continue;
-    if (field.key === 'anthropic_upstreams' || field.key === 'openai_upstreams'
-        || field.key === 'generic_openai_targets' || field.key === 'ollama_targets') {
-      const kind = field.key === 'ollama_targets' ? 'ollama' : 'multi';
-      for (const item of arr) {
-        if (!item) continue;
-        const names = [];
-        for (const m of (item.models || [])) {
-          if (typeof m === 'string') names.push(m);
-          else if (m && typeof m === 'object') names.push(m.alias || m.name);
-        }
-        addSource(item.name, kind, names);
-      }
-    } else if (field.key === 'llama_cpp_targets' || field.key === 'comfyui_targets') {
-      for (const item of arr) {
-        if (!item) continue;
-        addSource(item.name || item.model, 'single', [item.alias || item.model]);
-      }
-    } else if (field.key === 'decision_targets') {
-      for (const item of arr) {
-        if (!item) continue;
-        const names = [];
-        if (item.model) names.push(item.alias || item.model);
-        for (const m of (item.models || [])) {
-          if (typeof m === 'string') names.push(m);
-          else if (m && typeof m === 'object') names.push(m.alias || m.name);
-        }
-        addSource(item.name, 'decision', names);
-      }
-    }
-  }
-  return dir;
+function getTopRenderer(key) {
+  const hit = topRenderers.find(x => x.field.key === key);
+  return hit ? hit.r : null;
 }
 
-function refreshAllExposureValidations() {
-  for (const fn of EXPOSURE_VALIDATORS) {
-    try { fn(); } catch (_) {}
+function buildConfigIndex() {
+  const sources = new Map();
+  const exposures = [];
+  const profiles = [];
+
+  for (const {field, r} of topRenderers) {
+    if (!r || !r._items) continue;
+    if (SOURCE_FIELD_KEYS.has(field.key)) {
+      const isSingle = field.key === 'llama_cpp_targets' || field.key === 'comfyui_targets';
+      const isOllama = field.key === 'ollama_targets';
+      for (const entry of r._items) {
+        let val;
+        try { val = entry.renderer.read(); } catch (_) { continue; }
+        if (!val) continue;
+        const sourceName = String((isSingle ? (val.name || val.model) : val.name) || '').trim();
+        const models = [];
+        if (isSingle) {
+          const m = String(val.alias || val.model || '').trim();
+          if (m) models.push(m);
+        } else {
+          for (const m of (val.models || [])) {
+            const mn = typeof m === 'string' ? m : (m && (m.alias || m.name));
+            if (mn && String(mn).trim()) models.push(String(mn).trim());
+          }
+        }
+        if (sourceName) {
+          sources.set(sourceName, {
+            sourceName,
+            fieldKey: field.key,
+            groupKey: field.group,
+            isOllama,
+            isSingle,
+            models,
+            modelsSet: new Set(models),
+            baseUrl: String(val.base_url || '').trim(),
+            preset: String(val.preset || '').trim(),
+            entry,
+            itemBox: entry.itemBox,
+          });
+        }
+      }
+    } else if (field.key === 'ollama_interfaces' || field.key === 'api_interfaces') {
+      const ifaceKind = field.key === 'ollama_interfaces' ? 'ollama' : 'api';
+      for (const ifaceEntry of r._items) {
+        let val;
+        try { val = ifaceEntry.renderer.read(); } catch (_) { val = {}; }
+        const ifaceName = String(val.name || ifaceKind).trim();
+        const ifacePort = val.port;
+        const expR = ifaceEntry.renderer.getRenderer && ifaceEntry.renderer.getRenderer('exposed_models');
+        if (!expR || !expR._items) continue;
+        for (const row of expR._items) {
+          const model = String(row.inputs?.model?.value || '').trim();
+          const target = String(row.inputs?.target?.value || '').trim();
+          const alias = String(row.inputs?.alias?.value || '').trim();
+          const publicId = alias || (model && target ? `${model}@${target}` : '');
+          exposures.push({
+            ifaceKind,
+            ifaceName,
+            ifacePort,
+            ifaceEntry,
+            expRenderer: expR,
+            row,
+            itemBox: row.itemBox,
+            model,
+            target,
+            alias,
+            publicId,
+          });
+        }
+      }
+    } else if (field.key === 'model_profiles') {
+      for (const entry of r._items) {
+        let val;
+        try { val = entry.renderer.read(); } catch (_) { continue; }
+        if (!val) continue;
+        const model = String(val.model || '').trim();
+        const target = String(val.target || '').trim();
+        profiles.push({
+          model,
+          target,
+          keyLabel: target ? `${model}@${target}` : model,
+          capabilities: Array.isArray(val.capabilities) ? val.capabilities : [],
+          ctx: val.context_length,
+          vram: val.estimated_vram_gb,
+          ram: val.estimated_memory_gb,
+          entry,
+          itemBox: entry.itemBox,
+        });
+      }
+    }
   }
+  return {sources, exposures, profiles};
+}
+
+function findMatchingProfiles(index, modelName, targetName) {
+  if (!modelName) return [];
+  const exact = index.profiles.filter(p => p.model === modelName && p.target === targetName);
+  if (exact.length) return exact;
+  const globalMatch = index.profiles.filter(p => p.model === modelName && !p.target);
+  if (globalMatch.length) return globalMatch;
+  const base = normalizeTaglessOllama(modelName);
+  return index.profiles.filter(p => normalizeTaglessOllama(p.model) === base && (!p.target || p.target === targetName));
+}
+
+function findSourcesForProfile(index, modelName, targetName) {
+  if (targetName) {
+    const s = index.sources.get(targetName);
+    return s ? [s] : [];
+  }
+  if (!modelName) return [];
+  const base = normalizeTaglessOllama(modelName);
+  const out = [];
+  for (const src of index.sources.values()) {
+    if (src.modelsSet.has(modelName) || Array.from(src.modelsSet).some(m => normalizeTaglessOllama(m) === base)) {
+      out.push(src);
+    }
+  }
+  return out;
+}
+
+function findExposuresForSource(index, sourceName) {
+  if (!sourceName) return [];
+  return index.exposures.filter(e => e.target === sourceName);
+}
+
+function findExposuresForProfile(index, modelName, targetName) {
+  if (!modelName) return [];
+  const base = normalizeTaglessOllama(modelName);
+  return index.exposures.filter(e => {
+    if (targetName && e.target !== targetName) return false;
+    return e.model === modelName || normalizeTaglessOllama(e.model) === base;
+  });
+}
+
+function defaultCapabilitiesForSource(src) {
+  if (!src) return ['completion', 'tools', 'vision'];
+  if (src.fieldKey === 'decision_targets') return ['decision'];
+  if (src.fieldKey === 'comfyui_targets') {
+    const p = (src.preset || '').toLowerCase();
+    if (p.includes('music') || p.includes('ace')) return ['music_generation'];
+    if (p.includes('echo') || (p.includes('h3') && !p.includes('image'))) return ['video_generation'];
+    return ['image_generation', 'image_edit'];
+  }
+  return ['completion', 'tools', 'vision'];
+}
+
+function quickCreateProfile(modelName, targetName, srcHint = null) {
+  const profR = getTopRenderer('model_profiles');
+  if (!profR || typeof profR.appendAndFocus !== 'function') return;
+  const caps = defaultCapabilitiesForSource(srcHint);
+  const entry = profR.appendAndFocus({
+    model: modelName || '',
+    target: targetName || '',
+    capabilities: caps,
+  });
+  scheduleGraphRefresh(true);
+  if (entry && entry.itemBox) {
+    jumpToNode(entry.itemBox);
+    setStatus(`已创建 Profile 草稿：${targetName ? modelName + '@' + targetName : modelName}（点击顶部 Save & Reload 保存）`, 'ok');
+  }
+}
+
+function quickExposeModelDialog({modelName, targetName}) {
+  const candidates = [];
+  for (const key of ['api_interfaces', 'ollama_interfaces']) {
+    const r = getTopRenderer(key);
+    if (!r || !r._items) continue;
+    for (const ifaceEntry of r._items) {
+      let val = {};
+      try { val = ifaceEntry.renderer.read(); } catch (_) {}
+      const expR = ifaceEntry.renderer.getRenderer && ifaceEntry.renderer.getRenderer('exposed_models');
+      if (!expR || typeof expR.appendRow !== 'function') continue;
+      const label = `${val.name || key} (${val.host || '127.0.0.1'}:${val.port || '?'})`;
+      candidates.push({label, expR, ifaceEntry});
+    }
+  }
+  if (!candidates.length) {
+    alert('当前尚未配置任何接口（api_interfaces / ollama_interfaces），请先在 Interfaces 中添加接口。');
+    return;
+  }
+  if (candidates.length === 1) {
+    const chosen = candidates[0];
+    const row = chosen.expR.appendRow({model: modelName, target: targetName, alias: modelName});
+    scheduleGraphRefresh(true);
+    jumpToNode(row.itemBox);
+    setStatus(`已暴露 ${modelName}@${targetName} 到 ${chosen.label}`, 'ok');
+    return;
+  }
+
+  const back = el('div', {class: 'modal-back'});
+  const modelInput = el('input', {type: 'text', value: modelName || ''});
+  const aliasInput = el('input', {type: 'text', value: modelName || '', placeholder: '(可选，留空则为 model@target)'});
+  const checks = candidates.map((c, idx) => {
+    const cb = el('input', {type: 'checkbox'});
+    cb.checked = idx === 0;
+    return {cb, c, node: el('label', {}, cb, c.label)};
+  });
+  const body = el('div', {class: 'modal-body'},
+    el('div', {class: 'field', style: 'margin-bottom:0.5rem;'},
+      el('label', {}, '源模型名 (model)'),
+      modelInput,
+    ),
+    el('div', {class: 'field', style: 'margin-bottom:0.5rem;'},
+      el('label', {}, '公开别名 (alias，可选)'),
+      aliasInput,
+    ),
+    el('div', {style: 'font-weight:600;font-size:0.84rem;margin:0.35rem 0 0.25rem;'}, '选择目标接口：'),
+    ...checks.map(x => x.node),
+  );
+  function close() {
+    document.removeEventListener('keydown', onKey);
+    if (back.parentNode) back.parentNode.removeChild(back);
+  }
+  function onKey(e) { if (e.key === 'Escape') close(); }
+  const okBtn = el('button', {type: 'button', class: 'primary', onclick: () => {
+    const picked = checks.filter(x => x.cb.checked);
+    const m = modelInput.value.trim();
+    const a = aliasInput.value.trim();
+    if (!m || !picked.length) return;
+    let lastRow = null;
+    for (const {c} of picked) {
+      lastRow = c.expR.appendRow({model: m, target: targetName, ...(a ? {alias: a} : {})});
+    }
+    close();
+    scheduleGraphRefresh(true);
+    if (lastRow && lastRow.itemBox) jumpToNode(lastRow.itemBox);
+    setStatus(`已暴露 ${m}@${targetName} 到 ${picked.length} 个接口`, 'ok');
+  }}, '添加到接口');
+  const cancelBtn = el('button', {type: 'button', onclick: close}, '取消');
+  back.append(el('div', {class: 'modal'},
+    el('h2', {}, `暴露模型来源：${targetName}`),
+    body,
+    el('div', {class: 'modal-foot'}, cancelBtn, okBtn),
+  ));
+  back.addEventListener('click', (e) => { if (e.target === back) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.append(back);
+}
+
+// ---- Compact Table for exposed_models and source models --------------
+
+function isCompactTableField(field) {
+  return (field.key === 'exposed_models' || field.key === 'models')
+    && Array.isArray(field.item_schema)
+    && field.item_schema.every(sub => !sub.type || sub.type === 'string');
 }
 
 function makeCompactObjectTable(field, value) {
@@ -1071,10 +1596,10 @@ function makeCompactObjectTable(field, value) {
   const changeListeners = [];
   function fireChange() {
     for (const cb of changeListeners) { try { cb(); } catch (e) { console.error(e); } }
-    refreshAllExposureValidations();
+    scheduleGraphRefresh();
   }
 
-  const countLabel = el('span', {class: 'group-count'}, '0 items');
+  const countLabel = el('span', {class: 'group-count'}, '0 项');
   const filterInput = el('input', {
     type: 'search',
     placeholder: isExposure ? '过滤 model / target / alias…' : '过滤模型…',
@@ -1089,7 +1614,7 @@ function makeCompactObjectTable(field, value) {
       sub.required ? el('span', {class: 'req-badge'}, ' *') : ' (可选)',
     ));
   }
-  if (isExposure) headCells.push(el('th', {}, '公开 ID / 校验'));
+  if (isExposure) headCells.push(el('th', {}, '公开 ID / 校验 / 关联跳转'));
   headCells.push(el('th', {class: 'col-act'}, ''));
 
   const table = el('table', {class: 'compact-table'},
@@ -1116,9 +1641,8 @@ function makeCompactObjectTable(field, value) {
   }
   filterInput.addEventListener('input', applyRowFilter);
 
-  function validateRows() {
+  function refreshExposureRows(index) {
     if (!isExposure) return;
-    const dir = collectSourceModelsDirectory();
     const seenPublicIds = new Map();
     for (const r of rows) {
       const m = (r.inputs.model?.value || '').trim();
@@ -1132,36 +1656,59 @@ function makeCompactObjectTable(field, value) {
       const t = (r.inputs.target?.value || '').trim();
       const a = (r.inputs.alias?.value || '').trim();
       const pubId = a || (m && t ? `${m}@${t}` : '');
+      const src = t ? index.sources.get(t) : null;
       let warn = '';
       if (!m || !t) {
         warn = '必填项缺失';
-      } else if (dir.size > 0 && !dir.has(t)) {
+      } else if (index.sources.size > 0 && !src) {
         warn = `未知 target: ${t}`;
-      } else if (dir.has(t)) {
-        const src = dir.get(t);
-        if (src.models.size > 0 && !src.models.has(m)) {
-          const ollamaMatch = src.kind === 'ollama' && Array.from(src.models).some(
-            cand => normalizeTaglessOllama(cand) === normalizeTaglessOllama(m)
-          );
-          if (!ollamaMatch) warn = `target 中未声明 ${m}`;
-        }
+      } else if (src && src.modelsSet.size > 0 && !src.modelsSet.has(m)) {
+        const ollamaMatch = src.isOllama && Array.from(src.modelsSet).some(
+          cand => normalizeTaglessOllama(cand) === normalizeTaglessOllama(m)
+        );
+        if (!ollamaMatch) warn = `target 中未声明 ${m}`;
       }
       if (!warn && pubId && (seenPublicIds.get(pubId) || 0) > 1) {
         warn = `公开 ID 重复: ${pubId}`;
       }
       r.tr.classList.toggle('mismatch', Boolean(warn));
-      if (warn) {
-        r.statusBadge.className = 'route-badge warn';
-        r.statusBadge.textContent = '⚠ ' + warn;
-        r.statusBadge.title = warn;
-      } else {
-        r.statusBadge.className = 'route-badge ok';
-        r.statusBadge.textContent = '→ ' + pubId;
-        r.statusBadge.title = '客户端请求公开 ID: ' + pubId;
+      r.routeCell.innerHTML = '';
+      const badge = el('span', {
+        class: 'route-badge ' + (warn ? 'warn' : 'ok'),
+        title: warn || ('客户端请求公开 ID: ' + pubId),
+      }, warn ? ('⚠ ' + warn) : ('→ ' + pubId));
+      r.routeCell.append(badge);
+
+      if (src && src.itemBox) {
+        r.routeCell.append(el('button', {
+          type: 'button',
+          class: 'xref-chip',
+          title: `跳转到来源 ${src.sourceName}`,
+          onclick: () => jumpToNode(src.itemBox),
+        }, '↗ Source'));
+      }
+      if (m) {
+        const matchedProfiles = findMatchingProfiles(index, m, t);
+        if (matchedProfiles.length > 0) {
+          const p = matchedProfiles[0];
+          r.routeCell.append(el('button', {
+            type: 'button',
+            class: 'xref-chip',
+            title: `跳转到 Profile: ${p.keyLabel}`,
+            onclick: () => jumpToNode(p.itemBox),
+          }, '↗ Profile'));
+        } else {
+          r.routeCell.append(el('button', {
+            type: 'button',
+            class: 'xref-chip create',
+            title: `为 ${m}@${t} 创建 Model Profile`,
+            onclick: () => quickCreateProfile(m, t, src),
+          }, '+ Profile'));
+        }
       }
     }
   }
-  if (isExposure) EXPOSURE_VALIDATORS.push(validateRows);
+  if (isExposure) GRAPH_REFRESH_HOOKS.push(refreshExposureRows);
 
   function addRow(initial) {
     const initObj = (initial && typeof initial === 'object') ? initial : {};
@@ -1186,24 +1733,20 @@ function makeCompactObjectTable(field, value) {
         inp.setAttribute('list', 'dl-source-names');
         inp.addEventListener('focus', refreshSourceDatalist);
       }
-      inp.addEventListener('input', () => {
-        validateRows();
-        fireChange();
-      });
+      inp.addEventListener('input', () => fireChange());
       inputs[sub.key] = inp;
       cells.push(el('td', {}, inp));
     }
-    let statusBadge = null;
+    let routeCell = null;
     if (isExposure) {
-      statusBadge = el('span', {class: 'route-badge ok'}, '');
-      cells.push(el('td', {}, statusBadge));
+      routeCell = el('td', {class: 'route-cell'});
+      cells.push(routeCell);
     }
-    const entry = {tr: null, idxCell, inputs, extras, statusBadge, itemBox: null};
+    const entry = {tr: null, idxCell, inputs, extras, routeCell, itemBox: null};
     const rm = el('button', {class: 'danger icon-rm', type: 'button', title: '删除此行', onclick: () => {
       tbody.removeChild(tr);
       rows.splice(rows.indexOf(entry), 1);
       applyRowFilter();
-      validateRows();
       fireChange();
     }}, '×');
     cells.push(el('td', {class: 'col-act'}, rm));
@@ -1228,7 +1771,6 @@ function makeCompactObjectTable(field, value) {
     rows.push(entry);
     tbody.append(tr);
     applyRowFilter();
-    validateRows();
     return entry;
   }
 
@@ -1242,11 +1784,17 @@ function makeCompactObjectTable(field, value) {
   wrap.append(tableWrap, emptyNote, el('div', {class: 'row'}, addBtn));
   if (Array.isArray(value)) for (const v of value) addRow(v);
   applyRowFilter();
-  validateRows();
 
   return {
     node: wrap,
     read: () => rows.map(r => r.renderer.read()),
+    appendRow: (obj) => {
+      filterInput.value = '';
+      const r = addRow(obj);
+      applyRowFilter();
+      fireChange();
+      return r;
+    },
     get: () => {
       if (field.key === 'models') {
         return rows.map(r => (r.inputs.name?.value || '').trim()).filter(Boolean);
@@ -1265,21 +1813,265 @@ function makeCompactObjectTable(field, value) {
       rows.length = 0;
       if (Array.isArray(arr)) {
         for (const v of arr) {
-          if (typeof v === 'string') {
-            addRow(prevByName.get(v) || {name: v});
-          } else {
-            addRow(v);
-          }
+          if (typeof v === 'string') addRow(prevByName.get(v) || {name: v});
+          else addRow(v);
         }
       }
       applyRowFilter();
-      validateRows();
       fireChange();
     },
     _items: rows,
     _onChange: (cb) => changeListeners.push(cb),
   };
 }
+
+// ---- Model Profiles Overview Table + Inline Detail Editor -----------
+
+function formatCtxCompact(ctx) {
+  const n = Number(ctx);
+  if (!Number.isFinite(n) || n <= 0) return '-';
+  if (n >= 1000 && n % 1000 === 0) return (n / 1000) + 'K';
+  if (n >= 1024 && n % 1024 === 0) return (n / 1024) + 'K';
+  return n.toLocaleString();
+}
+
+function makeModelProfilesTable(field, value) {
+  const wrap = el('div');
+  const items = [];
+  const changeListeners = [];
+  let _idSeq = 0;
+
+  const countEl = el('span', {class: 'group-count'}, '0 项');
+  const searchInput = el('input', {
+    type: 'search',
+    placeholder: '过滤 model / target…',
+    autocomplete: 'off',
+  });
+  const capFilter = el('select', {title: '按 capability 筛选'});
+  for (const [val, label] of [
+    ['', '全部能力 (Capabilities)'],
+    ['completion', 'completion (对话补全)'],
+    ['vision', 'vision (视觉输入)'],
+    ['tools', 'tools (工具调用)'],
+    ['image_generation', 'image_generation (文生图)'],
+    ['image_edit', 'image_edit (图像编辑)'],
+    ['video_generation', 'video_generation (视频生成)'],
+    ['video_understanding', 'video_understanding (视频理解)'],
+    ['decision', 'decision (类型化决策)'],
+    ['music_generation', 'music_generation (音乐生成)'],
+    ['midi_generation', 'midi_generation (MIDI 作曲)'],
+    ['motion_generation', 'motion_generation (骨骼动作)'],
+  ]) {
+    capFilter.append(el('option', {value: val}, label));
+  }
+  const expandAllBtn = el('button', {type: 'button', class: 'detect', onclick: () => setAllCollapsed(false)}, '展开全部');
+  const collapseAllBtn = el('button', {type: 'button', class: 'detect', onclick: () => setAllCollapsed(true)}, '折叠全部');
+
+  const bar = el('div', {class: 'compact-table-bar'},
+    el('div', {class: 'compact-table-bar-filters'}, countEl, searchInput, capFilter),
+    el('div', {class: 'group-actions'}, expandAllBtn, collapseAllBtn),
+  );
+
+  const tbody = el('tbody');
+  const table = el('table', {class: 'compact-table'},
+    el('thead', {}, el('tr', {},
+      el('th', {class: 'col-idx'}, '#'),
+      el('th', {}, 'model'),
+      el('th', {}, 'target'),
+      el('th', {}, 'capabilities'),
+      el('th', {}, '上下文'),
+      el('th', {}, '显存 / 内存'),
+      el('th', {}, '关联跳转'),
+      el('th', {class: 'col-act'}, ''),
+    )),
+    tbody,
+  );
+  const tableWrap = el('div', {class: 'compact-table-wrap'}, bar, table);
+  const emptyNote = el('div', {class: 'entries'}, el('div', {class: 'empty'}, '(empty — 点击下方按钮添加 Profile)'));
+
+  function setAllCollapsed(collapsed) {
+    for (const entry of items) entry.setCollapsed(collapsed);
+  }
+  ALL_COLLAPSIBLE_CONTROLLERS.push({setAllCollapsed});
+
+  function applyFilter() {
+    const q = (searchInput.value || '').trim().toLowerCase();
+    const cap = capFilter.value;
+    let shown = 0;
+    items.forEach((entry, idx) => {
+      entry.idxSpan.textContent = String(idx + 1);
+      const d = entry.summaryData || {model: '', target: '', caps: []};
+      const matchText = !q || d.model.toLowerCase().includes(q) || d.target.toLowerCase().includes(q);
+      const matchCap = !cap || d.caps.includes(cap);
+      const vis = matchText && matchCap;
+      entry.summaryTr.style.display = vis ? '' : 'none';
+      if (!vis) entry.detailTr.style.display = 'none';
+      else entry.detailTr.style.display = '';
+      if (vis) shown += 1;
+    });
+    countEl.textContent = (q || cap) ? `${shown} / ${items.length} 项` : `${items.length} 项`;
+    tableWrap.hidden = items.length === 0;
+    emptyNote.hidden = items.length > 0;
+  }
+  searchInput.addEventListener('input', applyFilter);
+  capFilter.addEventListener('change', applyFilter);
+
+  function fireChange() {
+    applyFilter();
+    scheduleGraphRefresh();
+    for (const cb of changeListeners) { try { cb(); } catch (e) { console.error(e); } }
+  }
+
+  function refreshProfileCrossLinks(index) {
+    for (const entry of items) {
+      entry.refreshSummary();
+      const {model, target} = entry.summaryData;
+      entry.xrefCell.innerHTML = '';
+      const matchedSources = findSourcesForProfile(index, model, target);
+      if (target && index.sources.size > 0 && !matchedSources.length) {
+        entry.xrefCell.append(el('span', {class: 'route-badge warn', title: `未找到名为 ${target} 的来源`}, '⚠ 未知 target'));
+      } else if (matchedSources.length > 0) {
+        const s = matchedSources[0];
+        entry.xrefCell.append(el('button', {
+          type: 'button',
+          class: 'xref-chip',
+          title: `跳转到来源 ${s.sourceName}`,
+          onclick: (ev) => { ev.stopPropagation(); jumpToNode(s.itemBox); },
+        }, matchedSources.length > 1 ? `↗ Source (${matchedSources.length})` : `↗ ${s.sourceName}`));
+      }
+      const matchedExp = findExposuresForProfile(index, model, target);
+      if (matchedExp.length > 0) {
+        const firstExp = matchedExp[0];
+        entry.xrefCell.append(el('button', {
+          type: 'button',
+          class: 'xref-chip',
+          title: `跳转到接口暴露: ${firstExp.ifaceName} (${firstExp.publicId})`,
+          onclick: (ev) => { ev.stopPropagation(); jumpToNode(firstExp.itemBox); },
+        }, `↗ 接口 (${matchedExp.length})`));
+      }
+    }
+  }
+  GRAPH_REFRESH_HOOKS.push(refreshProfileCrossLinks);
+
+  function addItem(initial, startCollapsed = true) {
+    const renderer = makeObjectGroup(field.item_schema, initial || {});
+    const chevSpan = el('span', {class: 'item-chev', style: 'margin-right:0.2rem;'}, startCollapsed ? '▸' : '▾');
+    const idxSpan = el('span', {}, String(items.length + 1));
+    const modelCell = el('td', {style: 'font-weight:600;overflow-wrap:anywhere;'});
+    const targetCell = el('td', {class: 'mono-cell'});
+    const capsCell = el('td', {});
+    const ctxCell = el('td', {class: 'mono-cell'});
+    const resCell = el('td', {class: 'mono-cell'});
+    const xrefCell = el('td', {class: 'route-cell'});
+
+    const entry = {
+      id: ++_idSeq,
+      renderer,
+      idxSpan,
+      xrefCell,
+      summaryData: {model: '', target: '', caps: []},
+      summaryTr: null,
+      detailTr: null,
+      itemBox: null,
+    };
+
+    function setCollapsed(c) {
+      detailTr.classList.toggle('collapsed', !!c);
+      summaryTr.classList.toggle('expanded', !c);
+      chevSpan.textContent = c ? '▸' : '▾';
+    }
+    entry.setCollapsed = setCollapsed;
+
+    entry.refreshSummary = () => {
+      let val = {};
+      try { val = renderer.read(); } catch (_) {}
+      const model = String(val.model || '').trim();
+      const target = String(val.target || '').trim();
+      const caps = Array.isArray(val.capabilities) ? val.capabilities : [];
+      entry.summaryData = {model, target, caps};
+      modelCell.textContent = model || '(未填 model)';
+      targetCell.textContent = target || '(全局默认)';
+      targetCell.style.color = target ? 'var(--text)' : 'var(--subtle)';
+      capsCell.innerHTML = '';
+      const chipWrap = el('div', {class: 'cap-chips'});
+      for (const c of caps) chipWrap.append(el('span', {class: 'cap-chip'}, c));
+      if (!caps.length) chipWrap.append(el('span', {class: 'xref-muted'}, '-'));
+      capsCell.append(chipWrap);
+      ctxCell.textContent = formatCtxCompact(val.context_length);
+      const resParts = [];
+      if (val.estimated_vram_gb != null) resParts.push(`${val.estimated_vram_gb}G 显存`);
+      if (val.estimated_memory_gb != null) resParts.push(`${val.estimated_memory_gb}G 内存`);
+      resCell.textContent = resParts.join(' / ') || '-';
+    };
+
+    const rm = el('button', {class: 'danger icon-rm', type: 'button', title: '删除此 Profile', onclick: (ev) => {
+      ev.stopPropagation();
+      tbody.removeChild(summaryTr);
+      tbody.removeChild(detailTr);
+      items.splice(items.indexOf(entry), 1);
+      fireChange();
+    }}, '×');
+
+    const summaryTr = el('tr', {
+      class: 'profile-summary-row' + (startCollapsed ? '' : ' expanded'),
+      onclick: () => setCollapsed(!detailTr.classList.contains('collapsed')),
+    },
+      el('td', {class: 'col-idx'}, chevSpan, idxSpan),
+      modelCell,
+      targetCell,
+      capsCell,
+      ctxCell,
+      resCell,
+      xrefCell,
+      el('td', {class: 'col-act'}, rm),
+    );
+    const detailTr = el('tr', {class: 'profile-detail-row' + (startCollapsed ? ' collapsed' : '')},
+      el('td', {colspan: '8', class: 'profile-detail-cell'}, renderer.node),
+    );
+
+    summaryTr._expandCard = () => setCollapsed(false);
+    renderer.node.addEventListener('input', () => { entry.refreshSummary(); scheduleGraphRefresh(); });
+    renderer.node.addEventListener('change', () => { entry.refreshSummary(); scheduleGraphRefresh(); });
+
+    entry.summaryTr = summaryTr;
+    entry.detailTr = detailTr;
+    entry.itemBox = summaryTr;
+    items.push(entry);
+    entry.refreshSummary();
+    tbody.append(summaryTr, detailTr);
+    applyFilter();
+    return entry;
+  }
+
+  const addBtn = el('button', {type: 'button', onclick: () => {
+    searchInput.value = '';
+    capFilter.value = '';
+    const added = addItem({}, false);
+    fireChange();
+    const firstInput = added.detailTr.querySelector('input[type="text"]');
+    if (firstInput) firstInput.focus();
+  }}, '+ add model_profile');
+
+  wrap.append(tableWrap, emptyNote, el('div', {class: 'row'}, addBtn));
+  if (Array.isArray(value)) for (const v of value) addItem(v, true);
+  applyFilter();
+
+  return {
+    node: wrap,
+    read: () => items.map(i => i.renderer.read()),
+    appendAndFocus: (obj) => {
+      searchInput.value = '';
+      capFilter.value = '';
+      const added = addItem(obj, false);
+      fireChange();
+      return added;
+    },
+    _items: items,
+    _onChange: (cb) => changeListeners.push(cb),
+  };
+}
+
+// ---- Standard Collapsible Card List (Sources, Interfaces, etc.) -----
 
 function summarizeItem(field, renderer, idx) {
   function val(k) {
@@ -1311,13 +2103,6 @@ function summarizeItem(field, renderer, idx) {
     if (port) metaParts.push(`${host}:${port}`);
     const exp = renderer.getRenderer && renderer.getRenderer('exposed_models');
     if (exp && exp._items) metaParts.push(`${exp._items.length} exposed`);
-  } else if (field.key === 'model_profiles') {
-    const caps = val('capabilities');
-    const vram = val('estimated_vram_gb');
-    const ctx = val('context_length');
-    if (caps) metaParts.push(`[${caps}]`);
-    if (vram) metaParts.push(`VRAM ${vram}G`);
-    if (ctx) metaParts.push(`ctx ${ctx}`);
   } else {
     const preset = val('preset');
     const model = val('model');
@@ -1333,30 +2118,48 @@ function makeObjectList(field, value) {
   if (isCompactTableField(field)) {
     return makeCompactObjectTable(field, value);
   }
+  if (field.key === 'model_profiles') {
+    return makeModelProfilesTable(field, value);
+  }
+
+  const isSourceField = SOURCE_FIELD_KEYS.has(field.key);
   const wrap = el('div', {class: 'group'});
   const items = [];
   const changeListeners = [];
   let _idSeq = 0;
   const initialArr = Array.isArray(value) ? value : [];
-  const defaultCollapsed = initialArr.length > 2;
+  const defaultCollapsed = true;
 
   const countEl = el('span', {class: 'group-count'}, '');
+  const groupFilter = el('input', {
+    type: 'search',
+    placeholder: '筛选本组卡片…',
+    autocomplete: 'off',
+  });
   const expandGroupBtn = el('button', {type: 'button', class: 'detect', onclick: () => setAllCollapsed(false)}, '展开本组');
   const collapseGroupBtn = el('button', {type: 'button', class: 'detect', onclick: () => setAllCollapsed(true)}, '折叠本组');
   const toolbar = el('div', {class: 'group-toolbar'},
-    countEl,
+    el('div', {class: 'group-toolbar-left'}, countEl, groupFilter),
     el('div', {class: 'group-actions'}, expandGroupBtn, collapseGroupBtn),
   );
   wrap.append(toolbar);
 
-  function updateToolbar() {
-    countEl.textContent = `${items.length} 项`;
-    toolbar.hidden = items.length <= 1;
+  function applyGroupFilter() {
+    const q = (groupFilter.value || '').trim().toLowerCase();
+    let shown = 0;
     items.forEach((entry, idx) => {
       entry.idxEl.textContent = '#' + (idx + 1);
       entry.refreshHeader(idx);
+      const hay = (entry.searchHaystack || '').toLowerCase();
+      const vis = !q || hay.includes(q);
+      entry.itemBox.style.display = vis ? '' : 'none';
+      if (vis) shown += 1;
     });
+    countEl.textContent = q ? `${shown} / ${items.length} 项` : `${items.length} 项`;
+    toolbar.hidden = items.length === 0 && !q;
+    groupFilter.hidden = items.length <= 3 && !q;
   }
+  groupFilter.addEventListener('input', applyGroupFilter);
 
   function setAllCollapsed(collapsed) {
     for (const entry of items) entry.setCollapsed(collapsed);
@@ -1364,10 +2167,113 @@ function makeObjectList(field, value) {
   ALL_COLLAPSIBLE_CONTROLLERS.push({setAllCollapsed});
 
   function fireChange() {
-    updateToolbar();
-    refreshAllExposureValidations();
+    applyGroupFilter();
+    scheduleGraphRefresh();
     for (const cb of changeListeners) { try { cb(); } catch (e) { console.error(e); } }
   }
+
+  function refreshSourceCrossRefs(index) {
+    if (!isSourceField) return;
+    const isSingle = field.key === 'llama_cpp_targets' || field.key === 'comfyui_targets';
+    for (const entry of items) {
+      if (!entry.xrefBar) continue;
+      let val = {};
+      try { val = entry.renderer.read(); } catch (_) {}
+      const sourceName = String((isSingle ? (val.name || val.model) : val.name) || '').trim();
+      const srcRecord = sourceName ? index.sources.get(sourceName) : null;
+      const primaryModel = srcRecord && srcRecord.models.length ? srcRecord.models[0] : '';
+
+      entry.xrefBar.innerHTML = '';
+      entry.headBadges.innerHTML = '';
+      if (!sourceName) {
+        entry.xrefBar.hidden = true;
+        continue;
+      }
+      entry.xrefBar.hidden = false;
+
+      // 1) Interface exposures for this source
+      const exps = findExposuresForSource(index, sourceName);
+      entry.xrefBar.append(el('span', {class: 'xref-label'}, '接口暴露:'));
+      if (exps.length > 0) {
+        const byIface = new Map();
+        for (const ex of exps) {
+          if (!byIface.has(ex.ifaceName)) byIface.set(ex.ifaceName, ex);
+        }
+        for (const [ifName, firstEx] of byIface.entries()) {
+          const count = exps.filter(x => x.ifaceName === ifName).length;
+          entry.xrefBar.append(el('button', {
+            type: 'button',
+            class: 'xref-chip',
+            title: `跳转到接口 ${ifName} 中的暴露行 (${firstEx.publicId})`,
+            onclick: (ev) => { ev.stopPropagation(); jumpToNode(firstEx.itemBox); },
+          }, `↗ ${ifName}:${firstEx.ifacePort || '?'} (${count})`));
+        }
+        entry.headBadges.append(el('span', {
+          class: 'xref-chip',
+          title: `已在 ${byIface.size} 个接口暴露 (${exps.length} 条映射)`,
+          onclick: (ev) => { ev.stopPropagation(); jumpToNode(exps[0].itemBox); },
+        }, `↗ 已暴露(${exps.length})`));
+      } else {
+        entry.xrefBar.append(el('span', {class: 'xref-muted'}, '未暴露'));
+      }
+      if (primaryModel || !isSingle) {
+        entry.xrefBar.append(el('button', {
+          type: 'button',
+          class: 'xref-chip create',
+          onclick: (ev) => {
+            ev.stopPropagation();
+            quickExposeModelDialog({modelName: primaryModel, targetName: sourceName});
+          },
+        }, '+ 暴露到接口'));
+      }
+
+      // 2) Model profiles for this source
+      entry.xrefBar.append(el('span', {class: 'xref-label', style: 'margin-left:0.4rem;'}, 'Profile:'));
+      const matchedProfiles = [];
+      const seenProf = new Set();
+      for (const m of (srcRecord ? srcRecord.models : [])) {
+        for (const p of findMatchingProfiles(index, m, sourceName)) {
+          if (!seenProf.has(p.entry.id)) {
+            seenProf.add(p.entry.id);
+            matchedProfiles.push(p);
+          }
+        }
+      }
+      for (const p of index.profiles) {
+        if (p.target === sourceName && !seenProf.has(p.entry.id)) {
+          seenProf.add(p.entry.id);
+          matchedProfiles.push(p);
+        }
+      }
+      if (matchedProfiles.length > 0) {
+        for (const p of matchedProfiles.slice(0, 4)) {
+          const vramTag = p.vram != null ? ` · ${p.vram}G` : '';
+          entry.xrefBar.append(el('button', {
+            type: 'button',
+            class: 'xref-chip',
+            title: `跳转到 Profile: ${p.keyLabel}`,
+            onclick: (ev) => { ev.stopPropagation(); jumpToNode(p.itemBox); },
+          }, `↗ ${p.keyLabel}${vramTag}`));
+        }
+        if (matchedProfiles.length > 4) {
+          entry.xrefBar.append(el('span', {class: 'xref-muted'}, `+${matchedProfiles.length - 4}`));
+        }
+      } else {
+        entry.xrefBar.append(el('span', {class: 'xref-muted'}, '无专属 Profile'));
+        if (primaryModel) {
+          entry.xrefBar.append(el('button', {
+            type: 'button',
+            class: 'xref-chip create',
+            onclick: (ev) => {
+              ev.stopPropagation();
+              quickCreateProfile(primaryModel, sourceName, srcRecord);
+            },
+          }, '+ 创建 Profile'));
+        }
+      }
+    }
+  }
+  if (isSourceField) GRAPH_REFRESH_HOOKS.push(refreshSourceCrossRefs);
 
   function addItem(initial, startCollapsed = false) {
     const renderer = makeObjectGroup(field.item_schema, initial || {});
@@ -1375,8 +2281,18 @@ function makeObjectList(field, value) {
     const idxEl = el('span', {class: 'item-idx'}, '#' + (items.length + 1));
     const titleEl = el('strong', {class: 'item-title'}, '');
     const metaEl = el('span', {class: 'item-meta'}, '');
+    const headBadges = el('span', {class: 'row', style: 'gap:0.25rem;'});
+    const xrefBar = isSourceField ? el('div', {class: 'xref-bar'}) : null;
 
-    const entry = {id: ++_idSeq, renderer, idxEl, itemBox: null};
+    const entry = {
+      id: ++_idSeq,
+      renderer,
+      idxEl,
+      headBadges,
+      xrefBar,
+      searchHaystack: '',
+      itemBox: null,
+    };
     function setCollapsed(c) {
       itemBox.classList.toggle('collapsed', !!c);
       chevEl.textContent = c ? '▸' : '▾';
@@ -1387,6 +2303,7 @@ function makeObjectList(field, value) {
       titleEl.textContent = title;
       metaEl.textContent = meta;
       metaEl.title = meta;
+      entry.searchHaystack = `${title} ${meta}`;
     };
 
     const remove = el('button', {class: 'danger detect', type: 'button', onclick: (ev) => {
@@ -1396,7 +2313,7 @@ function makeObjectList(field, value) {
       fireChange();
     }}, 'Remove');
 
-    const headerActions = [];
+    const headerActions = [headBadges];
     if (field.detect_models) {
       const detectBtn = el('button', {class: 'detect', type: 'button', onclick: async (ev) => {
         ev.stopPropagation();
@@ -1434,6 +2351,7 @@ function makeObjectList(field, value) {
             else modelsR.set(result);
           }
           entry.refreshHeader();
+          scheduleGraphRefresh(true);
           setStatus(field.detect_models === 'llama_cpp'
             ? 'model updated' : 'models updated (' + result.length + ' total)', 'ok');
         } catch (e) {
@@ -1453,7 +2371,7 @@ function makeObjectList(field, value) {
       el('div', {class: 'item-head-main'}, chevEl, idxEl, titleEl, metaEl),
       el('div', {class: 'item-head-actions'}, ...headerActions),
     );
-    const body = el('div', {class: 'item-body'}, renderer.node);
+    const body = el('div', {class: 'item-body'}, xrefBar, renderer.node);
     const itemBox = el('div', {class: 'item' + (startCollapsed ? ' collapsed' : '')}, head, body);
     itemBox._expandCard = () => setCollapsed(false);
     renderer.node.addEventListener('input', () => entry.refreshHeader());
@@ -1468,13 +2386,15 @@ function makeObjectList(field, value) {
   }
 
   const addBtn = el('button', {type: 'button', onclick: () => {
+    groupFilter.value = '';
     const added = addItem({}, false);
+    applyGroupFilter();
     const firstInput = added.itemBox.querySelector('.item-body input[type="text"]');
     if (firstInput) firstInput.focus();
   }}, '+ add ' + field.key.replace(/s$/, ''));
   wrap.append(addBtn);
   for (const v of initialArr) addItem(v, defaultCollapsed);
-  updateToolbar();
+  applyGroupFilter();
   return {
     node: wrap,
     read: () => items.map(i => i.renderer.read()),
@@ -1533,7 +2453,6 @@ function makeObjectMap(field, value) {
   };
 }
 
-// ---- Subset-of-sibling list (checkbox UI driven by sibling field) ----
 function makeStringListSubsetOf(field, value, ctx) {
   const wrap = el('div');
   const list = el('div', {style: 'display:flex;flex-direction:column;gap:0.1rem;margin-top:0.3rem;'});
@@ -1601,40 +2520,17 @@ function makeStringListSubsetOf(field, value, ctx) {
   };
 }
 
-// ---- Global model-name autocomplete (datalist for model_profiles keys) ----
+// ---- Autocomplete datalists ---------------------------------------
+
 function collectKnownModelNames() {
   const out = new Set();
   for (const n of PROBED_MODEL_NAMES) if (n) out.add(n);
-  function walkList(renderer) {
-    if (!renderer || typeof renderer.read !== 'function') return;
-    const arr = renderer.read();
-    if (!Array.isArray(arr)) return;
-    for (const item of arr) {
-      if (item && Array.isArray(item.models)) {
-        for (const m of item.models) {
-          if (typeof m === 'string') { if (m) out.add(m); }
-          else if (m && typeof m === 'object') {
-            if (m.name) out.add(m.name);
-            if (m.alias) out.add(m.alias);
-          }
-        }
-      }
-      if (item && item.model) out.add(item.model);
-      if (item && item.alias) out.add(item.alias);
-    }
+  const index = buildConfigIndex();
+  for (const src of index.sources.values()) {
+    for (const m of src.models) if (m) out.add(m);
   }
-  for (const {field, r} of topRenderers) {
-    if (field.key === 'anthropic_upstreams' || field.key === 'openai_upstreams' || field.key === 'generic_openai_targets' || field.key === 'ollama_targets' || field.key === 'llama_cpp_targets' || field.key === 'comfyui_targets') walkList(r);
-    if (field.key === 'model_profiles' && r && typeof r.read === 'function') {
-      const m = r.read();
-      if (Array.isArray(m)) {
-        for (const entry of m) {
-          if (entry && entry.model) out.add(String(entry.model));
-        }
-      } else if (m && typeof m === 'object') {
-        for (const k of Object.keys(m)) if (k) out.add(k);
-      }
-    }
+  for (const p of index.profiles) {
+    if (p.model) out.add(p.model);
   }
   return Array.from(out);
 }
@@ -1650,30 +2546,8 @@ function refreshModelDatalist() {
   }
 }
 
-// ---- Source-name autocomplete (datalist for exposed_models.target & model_profiles.target) ----
 function collectKnownSourceNames() {
-  const out = new Set();
-  function walkList(renderer, fallbackKey) {
-    if (!renderer || typeof renderer.read !== 'function') return;
-    const arr = renderer.read();
-    if (!Array.isArray(arr)) return;
-    for (const item of arr) {
-      if (!item) continue;
-      const n = item.name || (fallbackKey ? item[fallbackKey] : '');
-      if (n) out.add(String(n));
-    }
-  }
-  for (const {field, r} of topRenderers) {
-    if (field.key === 'anthropic_upstreams' || field.key === 'openai_upstreams'
-        || field.key === 'generic_openai_targets'
-        || field.key === 'decision_targets'
-        || field.key === 'ollama_targets') {
-      walkList(r);
-    } else if (field.key === 'llama_cpp_targets' || field.key === 'comfyui_targets') {
-      walkList(r, 'model');
-    }
-  }
-  return Array.from(out);
+  return Array.from(buildConfigIndex().sources.keys());
 }
 function refreshSourceDatalist() {
   const dl = document.getElementById('dl-source-names');
@@ -1748,6 +2622,7 @@ function renderField(field, value, ctx) {
     el('div', {class: 'body'}, inner.node),
   );
   if (presentBox && !presentBox.checked) fieldBox.classList.add('disabled');
+  if (typeof inner._expandCard === 'function') fieldBox._expandCard = inner._expandCard;
 
   function setPresent(on) {
     if (!presentBox) return;
@@ -1762,37 +2637,131 @@ function renderField(field, value, ctx) {
     get: inner.get ? (...a) => inner.get(...a) : undefined,
     set: inner.set ? (...a) => { setPresent(true); return inner.set(...a); } : undefined,
     add: inner.add ? (...a) => { setPresent(true); return inner.add(...a); } : undefined,
+    appendAndFocus: inner.appendAndFocus ? (...a) => { setPresent(true); return inner.appendAndFocus(...a); } : undefined,
+    appendRow: inner.appendRow ? (...a) => { setPresent(true); return inner.appendRow(...a); } : undefined,
     _items: inner._items,
     _onChange: inner._onChange ? (cb) => inner._onChange(cb) : undefined,
   };
 }
 
-// ---- Top-level form -----------------------------------------------
+// ---- Module View Switching, Accordion Sidenav & Universal Jump ----
 
 let topRenderers = [];
+let subNavBuilders = [];
 
 function slug(s) { return String(s).replace(/[^a-z0-9]+/gi, '-').toLowerCase(); }
-
-let subNavBuilders = [];
 
 function expandContainingItems(targetNode) {
   let cur = targetNode;
   while (cur && cur !== document.body) {
     if (typeof cur._expandCard === 'function') cur._expandCard();
+    if (cur.style && cur.style.display === 'none') cur.style.display = '';
     cur = cur.parentElement;
   }
 }
 
-function scrollToItemBox(itemBox) {
-  if (!itemBox) return;
-  expandContainingItems(itemBox);
-  itemBox.scrollIntoView({behavior: 'smooth', block: 'start'});
-  itemBox.classList.add('nav-flash');
-  setTimeout(() => itemBox.classList.remove('nav-flash'), 1200);
+function flashNode(node) {
+  if (!node) return;
+  node.classList.add('nav-flash');
+  setTimeout(() => node.classList.remove('nav-flash'), 1300);
 }
 
-function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
-  const subWrap = el('div', {class: 'subnav'});
+function syncAccordionSidebar(activeSectionId, manualToggle = false) {
+  const q = (document.getElementById('navFilter')?.value || '').trim();
+  const groupLinks = $navBody.querySelectorAll('a.nav-group-link');
+  groupLinks.forEach(a => {
+    const isCurrent = a.dataset.target === activeSectionId;
+    a.classList.toggle('active', isCurrent);
+    const subWrap = a.nextElementSibling && a.nextElementSibling.classList.contains('subnav')
+      ? a.nextElementSibling : null;
+    if (!subWrap) return;
+    if (q) return; // applyNavFilter controls visibility while filtering
+    if (isCurrent) {
+      if (manualToggle) subWrap.classList.toggle('subnav-collapsed');
+      else subWrap.classList.remove('subnav-collapsed');
+    } else {
+      subWrap.classList.add('subnav-collapsed');
+    }
+  });
+}
+
+function renderGroupPager() {
+  if (FULL_SCROLL_MODE || RAW_MODE || ALL_SECTIONS.length <= 1) {
+    $groupPager.hidden = true;
+    return;
+  }
+  const idx = ALL_SECTIONS.findIndex(s => s.id === ACTIVE_SECTION_ID);
+  if (idx < 0) { $groupPager.hidden = true; return; }
+  $groupPager.hidden = false;
+  $groupPager.innerHTML = '';
+  const prev = idx > 0 ? ALL_SECTIONS[idx - 1] : null;
+  const next = idx < ALL_SECTIONS.length - 1 ? ALL_SECTIONS[idx + 1] : null;
+  $groupPager.append(
+    prev
+      ? el('button', {type: 'button', onclick: () => activateGroupView(prev.id)}, `← 上一组：${prev.label}`)
+      : el('span'),
+    el('span', {class: 'sub'}, `${idx + 1} / ${ALL_SECTIONS.length}`),
+    next
+      ? el('button', {type: 'button', onclick: () => activateGroupView(next.id)}, `下一组：${next.label} →`)
+      : el('span'),
+  );
+}
+
+function applyViewModeVisibility() {
+  const supers = $form.querySelectorAll('.section-super');
+  if (FULL_SCROLL_MODE) {
+    ALL_SECTIONS.forEach(({section}) => section.classList.remove('view-hidden'));
+    supers.forEach(s => s.classList.remove('view-hidden'));
+  } else {
+    const activeObj = ALL_SECTIONS.find(s => s.id === ACTIVE_SECTION_ID) || ALL_SECTIONS[0];
+    if (activeObj) ACTIVE_SECTION_ID = activeObj.id;
+    ALL_SECTIONS.forEach(({id, section}) => {
+      section.classList.toggle('view-hidden', id !== ACTIVE_SECTION_ID);
+    });
+    supers.forEach(s => {
+      s.classList.toggle('view-hidden', activeObj ? s.dataset.parentSection !== activeObj.parentSection : false);
+    });
+  }
+  renderGroupPager();
+}
+
+function activateGroupView(sectionId, {scrollTop = true, manualToggle = false, updateHash = true} = {}) {
+  if (!sectionId) return;
+  const targetObj = ALL_SECTIONS.find(s => s.id === sectionId);
+  if (!targetObj) return;
+  const wasAlreadyActive = ACTIVE_SECTION_ID === sectionId;
+  ACTIVE_SECTION_ID = sectionId;
+  applyViewModeVisibility();
+  syncAccordionSidebar(sectionId, manualToggle && wasAlreadyActive);
+  if (updateHash) history.replaceState(null, '', '#' + sectionId);
+  if (scrollTop) {
+    if (FULL_SCROLL_MODE) {
+      targetObj.section.scrollIntoView({behavior: 'smooth', block: 'start'});
+    } else {
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+  }
+}
+
+function jumpToNode(targetNode) {
+  if (!targetNode) return;
+  if (RAW_MODE) {
+    document.getElementById('rawmode').click();
+  }
+  const sec = targetNode.closest('section.group-section');
+  if (sec) {
+    activateGroupView(sec.id, {scrollTop: false, updateHash: false});
+  }
+  expandContainingItems(targetNode);
+  requestAnimationFrame(() => {
+    targetNode.scrollIntoView({behavior: 'smooth', block: 'center'});
+    flashNode(targetNode);
+    if (targetNode.id) history.replaceState(null, '', '#' + targetNode.id);
+  });
+}
+
+function attachSubNav({sectionId, parentLinkEl, countBadgeEl, sources, changeNotifiers}) {
+  const subWrap = el('div', {class: 'subnav subnav-collapsed'});
   subWrap.dataset.parent = sectionId;
   parentLinkEl.after(subWrap);
   let _anchorSeq = 0;
@@ -1800,6 +2769,7 @@ function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
   function rebuild() {
     subWrap.innerHTML = '';
     let total = 0;
+    let countedItems = 0;
     for (const src of sources) {
       let entries;
       try { entries = src() || []; } catch (e) { console.error(e); entries = []; }
@@ -1812,8 +2782,7 @@ function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
         const label = entry.label || '(unnamed)';
         const a = el('a', {href: '#' + itemId, title: label, onclick: (ev) => {
           ev.preventDefault();
-          scrollToItemBox(entry.itemBox);
-          history.replaceState(null, '', '#' + itemId);
+          jumpToNode(entry.itemBox);
           if (window.matchMedia('(max-width: 760px)').matches) {
             $sidenav.classList.add('mobile-collapsed');
             document.getElementById('navMobileArrow').textContent = '▸ 展开';
@@ -1822,11 +2791,16 @@ function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
         if (entry.idx != null) a.append(el('span', {class: 'idx'}, String(entry.idx)));
         a.append(label);
         if (entry.kind === 'static') a.classList.add('static');
+        else countedItems += 1;
         a.dataset.itemTarget = itemId;
         a.dataset.searchText = label.toLowerCase();
         subWrap.append(a);
         total += 1;
       }
+    }
+    if (countBadgeEl) {
+      countBadgeEl.textContent = String(countedItems);
+      countBadgeEl.hidden = countedItems === 0 && total === 0;
     }
     if (total === 0) subWrap.append(el('div', {class: 'empty'}, '(empty)'));
   }
@@ -1838,10 +2812,235 @@ function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
   return {rebuild};
 }
 
+// ---- Ctrl+K Quick Jump Command Palette ----------------------------
+
+let _paletteClose = null;
+
+function buildQuickJumpItems() {
+  const items = [];
+  const index = buildConfigIndex();
+
+  // 1) Sources
+  for (const src of index.sources.values()) {
+    const expCount = findExposuresForSource(index, src.sourceName).length;
+    const subParts = [src.fieldKey.replace(/_targets|_upstreams/g, '')];
+    if (src.preset) subParts.push(src.preset);
+    if (src.baseUrl) subParts.push(src.baseUrl);
+    if (expCount) subParts.push(`${expCount} 暴露`);
+    items.push({
+      kindBadge: 'Source',
+      kindClass: 'source',
+      title: src.sourceName,
+      subtitle: subParts.join(' · '),
+      haystack: `${src.sourceName} ${src.models.join(' ')} ${src.fieldKey} ${src.preset} ${src.baseUrl}`.toLowerCase(),
+      onSelect: () => jumpToNode(src.itemBox),
+    });
+  }
+
+  // 2) Interface Exposures
+  for (const ex of index.exposures) {
+    if (!ex.model && !ex.target && !ex.alias) continue;
+    items.push({
+      kindBadge: '接口暴露',
+      kindClass: 'exposure',
+      title: ex.publicId || `${ex.model}@${ex.target}`,
+      subtitle: `${ex.ifaceName}:${ex.ifacePort || '?'} · ${ex.model} → ${ex.target}`,
+      haystack: `${ex.publicId} ${ex.model} ${ex.target} ${ex.alias} ${ex.ifaceName} ${ex.ifacePort}`.toLowerCase(),
+      onSelect: () => jumpToNode(ex.itemBox),
+    });
+  }
+
+  // 3) Model Profiles
+  for (const p of index.profiles) {
+    if (!p.model && !p.target) continue;
+    const res = [];
+    if (p.capabilities.length) res.push(`[${p.capabilities.join(', ')}]`);
+    if (p.vram != null) res.push(`${p.vram}G VRAM`);
+    if (p.ram != null) res.push(`${p.ram}G RAM`);
+    items.push({
+      kindBadge: 'Profile',
+      kindClass: 'profile',
+      title: p.keyLabel,
+      subtitle: res.join(' · ') || 'Model Profile',
+      haystack: `${p.keyLabel} ${p.model} ${p.target} ${p.capabilities.join(' ')} profile`.toLowerCase(),
+      onSelect: () => jumpToNode(p.itemBox),
+    });
+  }
+
+  // 4) Sections / Groups
+  for (const sec of ALL_SECTIONS) {
+    items.push({
+      kindBadge: '分组',
+      kindClass: 'section',
+      title: sec.label,
+      subtitle: sec.hint,
+      haystack: `${sec.label} ${sec.hint} ${sec.groupKey}`.toLowerCase(),
+      onSelect: () => activateGroupView(sec.id),
+    });
+  }
+
+  // 5) Top-level object & scalar settings
+  for (const {field, r} of topRenderers) {
+    if (field.type === 'object_list' || field.type === 'object_map') continue;
+    let cur = '';
+    try {
+      const v = r.read();
+      if (field.type === 'object' && v && typeof v === 'object') {
+        cur = `${Object.keys(v).length} 项覆盖`;
+      } else {
+        cur = Array.isArray(v) ? `[${v.length}]` : String(v ?? '');
+      }
+    } catch (_) {}
+    items.push({
+      kindBadge: '配置项',
+      kindClass: '',
+      title: field.key,
+      subtitle: (cur ? `当前: ${cur} · ` : '') + (field.description || ''),
+      haystack: `${field.key} ${field.description || ''} ${cur}`.toLowerCase(),
+      onSelect: () => jumpToNode(r.node),
+    });
+  }
+
+  return items;
+}
+
+function openQuickJumpDialog() {
+  if (_paletteClose) { _paletteClose(); return; }
+  const allItems = buildQuickJumpItems();
+  let filtered = allItems.slice(0, 50);
+  let selectedIdx = 0;
+
+  const back = el('div', {class: 'modal-back'});
+  const input = el('input', {
+    type: 'search',
+    class: 'palette-input',
+    placeholder: '搜索模型名、alias、target、端口、capability（如 video_generation）或配置项…',
+    autocomplete: 'off',
+  });
+  const listEl = el('div', {class: 'palette-list'});
+  const countSpan = el('span', {}, '');
+
+  function renderList() {
+    listEl.innerHTML = '';
+    if (!filtered.length) {
+      listEl.append(el('div', {class: 'nav-empty', style: 'padding:1rem;text-align:center;'}, '没有匹配的模型、来源或配置项'));
+      countSpan.textContent = '0 项匹配';
+      return;
+    }
+    if (selectedIdx >= filtered.length) selectedIdx = 0;
+    if (selectedIdx < 0) selectedIdx = filtered.length - 1;
+    filtered.forEach((item, idx) => {
+      const btn = el('button', {
+        type: 'button',
+        class: 'palette-item' + (idx === selectedIdx ? ' selected' : ''),
+        onclick: () => {
+          close();
+          item.onSelect();
+        },
+        onmouseenter: () => {
+          selectedIdx = idx;
+          Array.from(listEl.children).forEach((ch, i) => ch.classList.toggle('selected', i === idx));
+        },
+      },
+        el('div', {class: 'palette-item-main'},
+          el('span', {class: 'palette-kind ' + item.kindClass}, item.kindBadge),
+          el('span', {class: 'palette-title'}, item.title),
+        ),
+        el('span', {class: 'palette-sub', title: item.subtitle}, item.subtitle),
+      );
+      listEl.append(btn);
+    });
+    const selNode = listEl.children[selectedIdx];
+    if (selNode) selNode.scrollIntoView({block: 'nearest'});
+    countSpan.textContent = `显示 ${filtered.length} 项`;
+  }
+
+  function updateQuery() {
+    const rawQ = (input.value || '').trim().toLowerCase();
+    if (!rawQ) {
+      filtered = allItems.slice(0, 60);
+    } else {
+      const tokens = rawQ.split(/\s+/).filter(Boolean);
+      const scored = [];
+      for (const item of allItems) {
+        if (!tokens.every(tk => item.haystack.includes(tk))) continue;
+        const tLower = item.title.toLowerCase();
+        let score = 0;
+        if (tLower === rawQ) score += 100;
+        else if (tLower.startsWith(rawQ)) score += 60;
+        else if (tLower.includes(rawQ)) score += 30;
+        scored.push({item, score});
+      }
+      scored.sort((a, b) => b.score - a.score);
+      filtered = scored.slice(0, 80).map(x => x.item);
+    }
+    selectedIdx = 0;
+    renderList();
+  }
+
+  function onKey(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedIdx += 1;
+      renderList();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedIdx -= 1;
+      renderList();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const chosen = filtered[selectedIdx];
+      if (chosen) {
+        close();
+        chosen.onSelect();
+      }
+    }
+  }
+
+  function close() {
+    _paletteClose = null;
+    document.removeEventListener('keydown', onKey);
+    if (back.parentNode) back.parentNode.removeChild(back);
+  }
+  _paletteClose = close;
+
+  input.addEventListener('input', updateQuery);
+  back.addEventListener('click', (e) => { if (e.target === back) close(); });
+  document.addEventListener('keydown', onKey);
+
+  const dialog = el('div', {class: 'modal palette-modal'},
+    input,
+    listEl,
+    el('div', {class: 'palette-foot'},
+      el('span', {}, '↑↓ 选择 · Enter 跳转并展开 · Esc 关闭'),
+      countSpan,
+    ),
+  );
+  back.append(dialog);
+  document.body.append(back);
+  updateQuery();
+  input.focus();
+}
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openQuickJumpDialog();
+  }
+});
+document.getElementById('quickJumpBtn').addEventListener('click', openQuickJumpDialog);
+
+// ---- Top-level Form Builder ---------------------------------------
+
 function renderForm(config) {
+  const prevSection = ACTIVE_SECTION_ID;
   $form.innerHTML = '';
   ALL_COLLAPSIBLE_CONTROLLERS.length = 0;
-  EXPOSURE_VALIDATORS.length = 0;
+  GRAPH_REFRESH_HOOKS.length = 0;
+  ALL_SECTIONS = [];
   const navFilterEl = $navBody.querySelector('.nav-filter');
   $navBody.innerHTML = '';
   if (navFilterEl) $navBody.append(navFilterEl);
@@ -1862,7 +3061,6 @@ function renderForm(config) {
     buckets[k].push(field);
   }
 
-  const sectionEls = [];
   const renderedSectionBlocks = new Set();
   for (const k of groupOrder) {
     const fields = buckets[k];
@@ -1873,12 +3071,12 @@ function renderForm(config) {
       renderedSectionBlocks.add(parentSection);
       const parentLabel = meta.section_label || parentSection;
       const parentHint = meta.section_hint || '';
-      $form.append(el('div', {class: 'section-super'},
+      const superEl = el('div', {class: 'section-super', 'data-parent-section': parentSection},
         el('div', {class: 'section-title'}, parentLabel),
         parentHint ? el('div', {class: 'section-hint'}, parentHint) : null,
-      ));
-      const navSection = el('div', {class: 'nav-section'}, parentLabel);
-      if (parentHint) navSection.append(el('small', {}, parentHint));
+      );
+      $form.append(superEl);
+      const navSection = el('div', {class: 'nav-section', title: parentHint}, parentLabel);
       $navBody.append(navSection);
     }
     const sectionId = 'grp-' + slug(k);
@@ -1894,21 +3092,37 @@ function renderForm(config) {
       section.append(r.node);
     }
     $form.append(section);
-    sectionEls.push({id: sectionId, section, label: meta.label || k, hint: meta.hint || ''});
+    ALL_SECTIONS.push({
+      id: sectionId,
+      groupKey: k,
+      parentSection,
+      section,
+      label: meta.label || k,
+      hint: meta.hint || '',
+    });
 
-    const link = el('a', {href: '#' + sectionId,
+    const accent = GROUP_ACCENTS[k];
+    const countBadge = el('span', {class: 'nav-count', hidden: true}, '0');
+    const link = el('a', {
+      href: '#' + sectionId,
+      class: 'nav-group-link',
+      title: meta.hint || (meta.label || k),
+      style: accent ? `--nav-accent:${accent};` : null,
       onclick: (e) => {
         e.preventDefault();
-        document.getElementById(sectionId).scrollIntoView({behavior: 'smooth', block: 'start'});
-        history.replaceState(null, '', '#' + sectionId);
+        activateGroupView(sectionId, {scrollTop: true, manualToggle: true});
         if (window.matchMedia('(max-width: 760px)').matches) {
           $sidenav.classList.add('mobile-collapsed');
           document.getElementById('navMobileArrow').textContent = '▸ 展开';
         }
-      }},
-      meta.label || k,
+      },
+    },
+      el('span', {class: 'nav-group-label'},
+        el('span', {class: 'nav-dot', 'aria-hidden': 'true'}),
+        meta.label || k,
+      ),
+      countBadge,
     );
-    if (meta.hint) link.append(el('small', {}, meta.hint));
     link.dataset.target = sectionId;
     link.dataset.searchText = ((meta.label || k) + ' ' + (meta.hint || '')).toLowerCase();
     $navBody.append(link);
@@ -1963,82 +3177,79 @@ function renderForm(config) {
       if (r._onChange) changeNotifiers.push(r._onChange);
     }
     if (sources.length) {
-      const builder = attachSubNav({sectionId, parentLinkEl: link, sources, changeNotifiers});
+      const builder = attachSubNav({
+        sectionId,
+        parentLinkEl: link,
+        countBadgeEl: countBadge,
+        sources,
+        changeNotifiers,
+      });
       subNavBuilders.push(builder);
     }
   }
 
   $form.addEventListener('input', (e) => {
     const t = e.target;
-    if (!t || t.tagName !== 'INPUT') return;
-    for (const b of subNavBuilders) {
-      try { b.rebuild(); } catch (err) { console.error(err); }
-    }
-    refreshAllExposureValidations();
+    if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'SELECT' && t.tagName !== 'TEXTAREA')) return;
+    if (t.type === 'search') return;
+    scheduleGraphRefresh();
   });
 
   if (window._navObserver) window._navObserver.disconnect();
-  if (window._navItemObserver) window._navItemObserver.disconnect();
-  const links = $navBody.querySelectorAll('a[data-target]');
   const visible = new Set();
   window._navObserver = new IntersectionObserver((entries) => {
+    if (!FULL_SCROLL_MODE) return;
     for (const e of entries) {
       if (e.isIntersecting) visible.add(e.target.id);
       else visible.delete(e.target.id);
     }
     let active = null;
-    for (const {id} of sectionEls) if (visible.has(id)) { active = id; break; }
-    if (!active && sectionEls.length) active = sectionEls[0].id;
-    links.forEach(a => a.classList.toggle('active', a.dataset.target === active));
-  }, {rootMargin: '-30% 0px -55% 0px', threshold: 0});
-  for (const {section} of sectionEls) window._navObserver.observe(section);
-
-  const itemVisible = new Set();
-  window._navItemObserver = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) itemVisible.add(e.target.id);
-      else itemVisible.delete(e.target.id);
+    for (const {id} of ALL_SECTIONS) if (visible.has(id)) { active = id; break; }
+    if (active) {
+      ACTIVE_SECTION_ID = active;
+      syncAccordionSidebar(active, false);
     }
-    const itemLinks = $navBody.querySelectorAll('a[data-item-target]');
-    itemLinks.forEach(a => a.classList.toggle('active', itemVisible.has(a.dataset.itemTarget)));
-  }, {rootMargin: '-30% 0px -55% 0px', threshold: 0});
-  function observeItemBoxes() {
-    for (const {field, r} of topRenderers) {
-      if (!r || !r._items) continue;
-      for (const entry of r._items) {
-        if (entry.itemBox && entry.itemBox.id) window._navItemObserver.observe(entry.itemBox);
-      }
-    }
-  }
-  observeItemBoxes();
-  for (const b of subNavBuilders) {
-    const orig = b.rebuild;
-    b.rebuild = function () { orig(); observeItemBoxes(); };
-  }
+  }, {rootMargin: '-25% 0px -60% 0px', threshold: 0});
+  for (const {section} of ALL_SECTIONS) window._navObserver.observe(section);
 
   const filterInput = document.getElementById('navFilter');
   if (filterInput && !filterInput._wired) {
     filterInput._wired = true;
     filterInput.addEventListener('input', applyNavFilter);
   }
-  applyNavFilter();
 
+  // Restore hash target or previous active section
+  const rawHash = (location.hash || '').replace(/^#/, '');
+  const hashEl = rawHash ? document.getElementById(rawHash) : null;
+  const hashSec = hashEl ? hashEl.closest('section.group-section') : null;
+  const initialSecId = (hashSec && hashSec.id)
+    || (ALL_SECTIONS.some(s => s.id === prevSection) ? prevSection : null)
+    || (ALL_SECTIONS[0] && ALL_SECTIONS[0].id);
+
+  scheduleGraphRefresh(true);
+  if (initialSecId) {
+    activateGroupView(initialSecId, {scrollTop: false, updateHash: false});
+  }
+  applyNavFilter();
   refreshModelDatalist();
   refreshSourceDatalist();
-  refreshAllExposureValidations();
+
+  if (hashEl && hashEl !== hashSec) {
+    jumpToNode(hashEl);
+  }
 }
 
 function applyNavFilter() {
   const input = document.getElementById('navFilter');
   const countEl = document.getElementById('navFilterCount');
   const q = (input && input.value || '').trim().toLowerCase();
-  const sectionLinks = $navBody.querySelectorAll('a[data-target]');
+  const sectionLinks = $navBody.querySelectorAll('a.nav-group-link');
   let anyVisible = false;
   let totalMatchedItems = 0;
   sectionLinks.forEach(a => {
     const subWrap = a.nextElementSibling && a.nextElementSibling.classList &&
       a.nextElementSibling.classList.contains('subnav') ? a.nextElementSibling : null;
-    let matchedSelf = !q || (a.dataset.searchText || '').includes(q);
+    const matchedSelf = !q || (a.dataset.searchText || '').includes(q);
     let matchedItems = 0;
     if (subWrap) {
       const itemLinks = subWrap.querySelectorAll('a[data-item-target]');
@@ -2049,22 +3260,27 @@ function applyNavFilter() {
       });
       const empty = subWrap.querySelector('.empty');
       if (empty) empty.style.display = q ? 'none' : '';
-      subWrap.style.display = (matchedSelf || matchedItems) ? '' : 'none';
+      if (q) {
+        subWrap.classList.toggle('subnav-collapsed', matchedItems === 0);
+      }
     }
     totalMatchedItems += matchedItems;
     const showLink = matchedSelf || matchedItems > 0;
     a.style.display = showLink ? '' : 'none';
     if (showLink) anyVisible = true;
   });
+  if (!q && ACTIVE_SECTION_ID) {
+    syncAccordionSidebar(ACTIVE_SECTION_ID, false);
+  }
   const headings = $navBody.querySelectorAll('.nav-section');
   headings.forEach(h => {
     let n = h.nextElementSibling;
-    let visible = false;
+    let vis = false;
     while (n && !(n.classList && n.classList.contains('nav-section'))) {
-      if (n.tagName === 'A' && n.style.display !== 'none') { visible = true; break; }
+      if (n.tagName === 'A' && n.style.display !== 'none') { vis = true; break; }
       n = n.nextElementSibling;
     }
-    h.style.display = visible ? '' : 'none';
+    h.style.display = vis ? '' : 'none';
   });
   if (countEl) {
     countEl.hidden = !q;
@@ -2150,20 +3366,25 @@ async function save() {
 
 document.getElementById('save').onclick = save;
 document.getElementById('reload').onclick = load;
-document.getElementById('collapseAll').onclick = () => {
-  for (const c of ALL_COLLAPSIBLE_CONTROLLERS) c.setAllCollapsed(true);
-};
-document.getElementById('expandAll').onclick = () => {
-  for (const c of ALL_COLLAPSIBLE_CONTROLLERS) c.setAllCollapsed(false);
+document.getElementById('viewModeBtn').onclick = () => {
+  FULL_SCROLL_MODE = !FULL_SCROLL_MODE;
+  const btn = document.getElementById('viewModeBtn');
+  btn.classList.toggle('active-mode', !FULL_SCROLL_MODE);
+  btn.textContent = FULL_SCROLL_MODE ? '全量滚动视图' : '分模块视图';
+  applyViewModeVisibility();
+  if (!FULL_SCROLL_MODE && ACTIVE_SECTION_ID) {
+    syncAccordionSidebar(ACTIVE_SECTION_ID, false);
+    window.scrollTo({top: 0});
+  }
 };
 document.getElementById('rawmode').onclick = () => {
   RAW_MODE = !RAW_MODE;
   const rawBtn = document.getElementById('rawmode');
   rawBtn.classList.toggle('active-mode', RAW_MODE);
   rawBtn.textContent = RAW_MODE ? 'Back to form editor' : 'Toggle raw JSON';
-  document.getElementById('collapseAll').hidden = RAW_MODE;
-  document.getElementById('expandAll').hidden = RAW_MODE;
+  document.getElementById('viewModeBtn').hidden = RAW_MODE;
   $form.hidden = RAW_MODE;
+  if (RAW_MODE) $groupPager.hidden = true;
   $raw.hidden = !RAW_MODE;
   load();
 };

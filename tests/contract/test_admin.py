@@ -111,6 +111,13 @@ def test_admin_index_html(admin_settings):
     # booleans must not get a second, misleading "include field" checkbox.
     assert "if (!field.required && !topLevel)" in resp.text
     assert "renderField(field, config[field.key], {topLevel: true})" in resp.text
+    # Scalable navigation: accordion sidebar, module view toggle, Ctrl+K quick
+    # jump palette, profile overview table, and source/exposure/profile links.
+    assert 'id="quickJumpBtn"' in resp.text
+    assert 'id="viewModeBtn"' in resp.text
+    assert "function openQuickJumpDialog()" in resp.text
+    assert "function makeModelProfilesTable(" in resp.text
+    assert "function buildConfigIndex()" in resp.text
 
 
 def test_admin_index_no_trailing_slash(admin_settings):
