@@ -1224,7 +1224,7 @@ def register_admin_routes(app: FastAPI) -> None:
     @router.get("/admin", include_in_schema=False)
     @router.get("/admin/", include_in_schema=False)
     async def admin_index() -> HTMLResponse:
-        return management_page(app, _INDEX_HTML)
+        return management_page(app, (_STATIC_DIR / "admin.html").read_text(encoding="utf-8"))
 
     @router.get("/admin/schema", include_in_schema=False)
     async def admin_schema() -> JSONResponse:
@@ -1279,8 +1279,19 @@ def register_admin_routes(app: FastAPI) -> None:
             new_settings = Settings(**data)
         except Exception as exc:
             # Pydantic's string representation includes input values, which
-            # can contain credentials. Never reflect the submitted config.
-            raise HTTPException(status_code=400, detail="invalid config; check field types and routing constraints") from exc
+            # can contain credentials. Report only schema locations and error codes.
+            locs: list[str] = []
+            errors_fn = getattr(exc, "errors", None)
+            if callable(errors_fn):
+                for item in errors_fn()[:5]:
+                    loc = ".".join(str(part) for part in (item.get("loc") or ())) or "<root>"
+                    err_type = str(item.get("type") or "invalid")
+                    locs.append(f"{loc} ({err_type})")
+            loc_suffix = f" at {', '.join(locs)}" if locs else ""
+            raise HTTPException(
+                status_code=400,
+                detail=f"invalid config{loc_suffix}; check field types and routing constraints",
+            ) from exc
 
         save_path = _resolve_save_path(request.app.state.settings)
         new_settings = new_settings.model_copy(update={"config_path": str(save_path)})

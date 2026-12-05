@@ -746,7 +746,7 @@ def register_dashboard_routes(app: FastAPI) -> None:
     @router.get("/dashboard", include_in_schema=False)
     @router.get("/dashboard/", include_in_schema=False)
     async def dashboard_index() -> HTMLResponse:
-        return management_page(app, _DASHBOARD_HTML)
+        return management_page(app, (_STATIC_DIR / "dashboard.html").read_text(encoding="utf-8"))
 
     @router.get("/dashboard/data", include_in_schema=False)
     async def dashboard_data(

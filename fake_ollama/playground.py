@@ -41,8 +41,9 @@ def register_playground_routes(app: FastAPI) -> None:
     @app.get("/playground", include_in_schema=False)
     @app.get("/playground/", include_in_schema=False)
     async def playground_index() -> HTMLResponse:
+        html = (_STATIC_DIR / "playground.html").read_text(encoding="utf-8")
         return HTMLResponse(
-            _PLAYGROUND_HTML.replace('隐私模式：等待连接服务器',
+            html.replace('隐私模式：等待连接服务器',
                 '隐私模式：开启 · 内容仅在内存中处理' if privacy_status()['enabled'] else '隐私模式：关闭')
                 .replace('id="privacyStatus" data-enabled="false"',
                          'id="privacyStatus" data-enabled="' + str(privacy_mode_enabled()).lower() + '"'),
@@ -60,7 +61,7 @@ def register_playground_routes(app: FastAPI) -> None:
     @app.get("/playground/playground.css", include_in_schema=False)
     async def playground_css() -> Response:
         return Response(
-            _PLAYGROUND_CSS,
+            (_STATIC_DIR / "playground.css").read_text(encoding="utf-8"),
             media_type="text/css; charset=utf-8",
             headers=_NO_STORE_HEADERS,
         )
@@ -68,7 +69,7 @@ def register_playground_routes(app: FastAPI) -> None:
     @app.get("/playground/playground.js", include_in_schema=False)
     async def playground_js() -> Response:
         return Response(
-            _PLAYGROUND_JS,
+            (_STATIC_DIR / "playground.js").read_text(encoding="utf-8"),
             media_type="text/javascript; charset=utf-8",
             headers=_NO_STORE_HEADERS,
         )

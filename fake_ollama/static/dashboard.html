@@ -90,11 +90,33 @@ button.icon.danger {
   font-size: 13px;
   color: var(--muted);
 }
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.statusbar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.statusbar-sep {
+  color: var(--line);
+}
+.btn-refresh {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
 .metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin: 18px 0;
+  margin: 14px 0 18px;
 }
 .metric, .panel {
   background: var(--panel);
@@ -164,16 +186,24 @@ canvas {
   margin-right: 6px;
   vertical-align: -1px;
 }
+#modelTable, #inflightTable, #statsTable, #queueTable {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
 }
 th, td {
-  padding: 9px 8px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--line);
   text-align: left;
   white-space: nowrap;
+}
+th.num + th:not(.num), td.num + td:not(.num) {
+  padding-left: 18px;
 }
 th {
   color: var(--muted);
@@ -285,24 +315,37 @@ td.errors { color: var(--danger); white-space: normal; }
   background: var(--danger);
   border-color: var(--danger);
 }
+@media (max-width: 960px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
   header { align-items: flex-start; flex-direction: column; padding: 16px; }
   main { padding: 12px 12px 24px; }
-  .metrics { grid-template-columns: 1fr; }
   canvas { height: 220px; }
   #modelChart { height: 260px; }
-  th:nth-child(2), td:nth-child(2) { display: none; }
+  #modelTable th:nth-child(2), #modelTable td:nth-child(2) { display: none; }
+}
+@media (max-width: 520px) {
+  .metrics { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
 <header>
   <h1>fake-ollama dashboard</h1>
-  <div class="toolbar" id="rangeButtons"></div>
+  <div class="toolbar">
+    <div class="toolbar" id="rangeButtons"></div>
+    <button type="button" class="btn-refresh" id="refreshNow" title="Refresh telemetry now">Refresh</button>
+  </div>
 </header>
 <main>
-  <div class="status" id="privacyStatus">隐私模式：正在获取服务端状态</div>
-  <div class="status" id="status">loading</div>
+  <div class="statusbar">
+    <div class="statusbar-meta">
+      <span class="status" id="privacyStatus">Privacy mode: checking...</span>
+      <span class="statusbar-sep" aria-hidden="true">·</span>
+      <span class="status" id="status">loading</span>
+    </div>
+  </div>
   <section class="metrics">
     <div class="metric"><span>Free RAM</span><strong id="ramNow">-</strong></div>
     <div class="metric"><span>Free VRAM</span><strong id="vramNow">-</strong></div>
@@ -325,6 +368,7 @@ td.errors { color: var(--danger); white-space: normal; }
   <section class="panel">
     <div class="panel-head"><h2>Model Estimated Memory</h2></div>
     <canvas id="modelMemoryChart"></canvas>
+    <div class="legend" id="modelMemoryLegend"></div>
   </section>
   <section class="panel">
     <div class="panel-head"><h2>Current Models</h2></div>
@@ -546,6 +590,7 @@ function drawChart(canvas, samples, series, opts) {
   ctx.textBaseline = 'top';
   ctx.fillText('GiB', 8, 8);
   ctx.textBaseline = 'middle';
+  const tickDecimals = yMax >= 102400 ? 0 : 1;
   for (let i = 0; i <= 4; i++) {
     const yy = pad.t + (plotH * i / 4);
     ctx.beginPath();
@@ -553,7 +598,7 @@ function drawChart(canvas, samples, series, opts) {
     ctx.lineTo(width - pad.r, yy);
     ctx.stroke();
     const val = yMax * (1 - i / 4);
-    ctx.fillText((val / 1024).toFixed(val >= 10240 ? 0 : 1), 8, yy);
+    ctx.fillText((val / 1024).toFixed(tickDecimals), 8, yy);
   }
   ctx.textBaseline = 'top';
   for (let i = 0; i <= 5; i++) {
@@ -567,6 +612,7 @@ function drawChart(canvas, samples, series, opts) {
     ctx.fillText(label, Math.min(width - 58, Math.max(pad.l - 4, xx - 24)), pad.t + plotH + 12);
   }
 
+  let hasNonZeroPoint = false;
   for (const item of series) {
     if (item.hidden) continue;
     const maxGap = maxSampleGapSeconds();
@@ -574,6 +620,7 @@ function drawChart(canvas, samples, series, opts) {
       .filter(s => s.ts >= minTs && s.ts <= maxTs)
       .map(s => ({ts: Number(s.ts), x: x(s.ts), y: y(item.value(s) || 0), v: item.value(s)}));
     if (!pts.length) continue;
+    if (pts.some(p => Number(p.v) > 0)) hasNonZeroPoint = true;
     ctx.strokeStyle = item.color;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -602,23 +649,43 @@ function drawChart(canvas, samples, series, opts) {
     }
     if (started) ctx.stroke();
   }
+  if (opts.emptyText && (!series.some(item => !item.hidden) || !hasNonZeroPoint)) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+    const msg = opts.emptyText;
+    ctx.font = '12px ui-sans-serif, system-ui, sans-serif';
+    const tw = ctx.measureText(msg).width + 24;
+    const bx = pad.l + (plotW - tw) / 2;
+    const by = pad.t + (plotH - 28) / 2;
+    ctx.fillRect(bx, by, tw, 28);
+    ctx.strokeStyle = '#d8deea';
+    ctx.strokeRect(bx, by, tw, 28);
+    ctx.fillStyle = '#647087';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(msg, pad.l + plotW / 2, pad.t + plotH / 2);
+    ctx.restore();
+  }
 }
 
 function renderLegend(models) {
-  const legend = $('modelLegend');
-  legend.innerHTML = '';
-  models.forEach((m, i) => {
-    const b = document.createElement('button');
-    b.className = hiddenModels.has(m.key) ? 'hidden' : '';
-    b.innerHTML = `<span class="swatch" style="background:${colorFor(i)}"></span>${escapeHtml(m.model)}`;
-    b.title = modelLabel(m);
-    b.onclick = () => {
-      if (hiddenModels.has(m.key)) hiddenModels.delete(m.key);
-      else hiddenModels.add(m.key);
-      render();
-    };
-    legend.append(b);
-  });
+  for (const id of ['modelLegend', 'modelMemoryLegend']) {
+    const legend = $(id);
+    if (!legend) continue;
+    legend.innerHTML = '';
+    models.forEach((m, i) => {
+      const b = document.createElement('button');
+      b.className = hiddenModels.has(m.key) ? 'hidden' : '';
+      b.innerHTML = `<span class="swatch" style="background:${colorFor(i)}"></span>${escapeHtml(m.model)}`;
+      b.title = modelLabel(m);
+      b.onclick = () => {
+        if (hiddenModels.has(m.key)) hiddenModels.delete(m.key);
+        else hiddenModels.add(m.key);
+        render();
+      };
+      legend.append(b);
+    });
+  }
 }
 
 function renderTable(models) {
@@ -945,13 +1012,13 @@ function render() {
     color: colorFor(i),
     hidden: hiddenModels.has(m.key),
     value: s => (s.models && s.models[m.key] !== undefined) ? s.models[m.key] : 0,
-  })), {stepped: true});
+  })), {stepped: true, emptyText: 'No resident model VRAM recorded in this window'});
   drawChart($('modelMemoryChart'), samples, models.map((m, i) => ({
     key: m.key,
     color: colorFor(i),
     hidden: hiddenModels.has(m.key),
     value: s => (s.models_memory && s.models_memory[m.key] !== undefined) ? s.models_memory[m.key] : 0,
-  })), {stepped: true});
+  })), {stepped: true, emptyText: 'No resident model RAM recorded in this window'});
 
   renderInflight();
   renderStats();
@@ -965,7 +1032,7 @@ async function loadData() {
     const resp = await managementFetch(`/dashboard/data?range_seconds=${selectedRange}`, {cache: 'no-store'});
     if (!resp.ok) throw new Error(await resp.text());
     latest = await resp.json();
-    $('privacyStatus').textContent = latest.privacy?.enabled ? '隐私模式：开启 · 内容仅在内存中处理' : '隐私模式：关闭';
+    $('privacyStatus').textContent = latest.privacy?.enabled ? 'Privacy mode: enabled · memory-only' : 'Privacy mode: off';
     $('status').textContent = `updated ${new Date(latest.now * 1000).toLocaleString()}`;
     render();
   } catch (err) {
@@ -975,6 +1042,7 @@ async function loadData() {
 
 setupRangeButtons();
 setupStatsWindowButtons();
+$('refreshNow').addEventListener('click', loadData);
 loadData();
 setInterval(loadData, 10000);
 window.addEventListener('resize', render);

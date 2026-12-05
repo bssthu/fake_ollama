@@ -1,128 +1,584 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fake-ollama config editor</title>
 <style>
- :root { color-scheme: light dark; --gap: 0.55rem; --border: rgba(127,127,127,0.3); --accent: #3a7bd5; }
- body { font-family: ui-sans-serif, system-ui, sans-serif; max-width: 1280px; margin: 0 auto; padding: 0 1rem 2rem; }
- .topbar { position: sticky; top: 0; z-index: 50; background: Canvas; padding: 0.8rem 0 0.6rem; border-bottom: 1px solid var(--border); margin-bottom: 0.8rem; }
- .topbar h1 { margin: 0 0 0.4rem 0; font-size: 1.4rem; }
- .sub { color: #888; margin-bottom: 0.5rem; font-size: 0.9rem; }
- .warn { background: rgba(255, 200, 0, 0.15); padding: 0.5rem 0.8rem; border-left: 3px solid orange; border-radius: 3px; margin-bottom: 1rem; font-size: 0.88rem; }
+ :root {
+   color-scheme: light dark;
+   --gap: 0.55rem;
+   --bg: #f8fafc;
+   --surface: #ffffff;
+   --surface-subtle: #f1f5f9;
+   --surface-hover: #e2e8f0;
+   --text: #0f172a;
+   --muted: #475569;
+   --subtle: #64748b;
+   --border: #cbd5e1;
+   --border-soft: #e2e8f0;
+   --accent: #2563eb;
+   --accent-soft: rgba(37, 99, 235, 0.10);
+   --accent-text: #1d4ed8;
+   --ok: #15803d;
+   --ok-soft: rgba(21, 128, 61, 0.14);
+   --danger: #b91c1c;
+   --danger-soft: rgba(185, 28, 28, 0.10);
+   --warn-bg: #fffbeb;
+   --warn-border: #d97706;
+   --warn-text: #92400e;
+ }
+ @media (prefers-color-scheme: dark) {
+   :root {
+     --bg: #0f172a;
+     --surface: #1e293b;
+     --surface-subtle: #162032;
+     --surface-hover: #283548;
+     --text: #f1f5f9;
+     --muted: #cbd5e1;
+     --subtle: #94a3b8;
+     --border: #334155;
+     --border-soft: #263346;
+     --accent: #60a5fa;
+     --accent-soft: rgba(96, 165, 250, 0.15);
+     --accent-text: #93c5fd;
+     --ok: #4ade80;
+     --ok-soft: rgba(74, 222, 128, 0.18);
+     --danger: #f87171;
+     --danger-soft: rgba(248, 113, 113, 0.14);
+     --warn-bg: rgba(245, 158, 11, 0.14);
+     --warn-border: #f59e0b;
+     --warn-text: #fde68a;
+   }
+ }
+ * { box-sizing: border-box; }
+ body {
+   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+   max-width: 1440px;
+   margin: 0 auto;
+   padding: 0 1.25rem 2.5rem;
+   background: var(--bg);
+   color: var(--text);
+ }
+ .topbar {
+   position: sticky;
+   top: 0;
+   z-index: 50;
+   background: var(--bg);
+   padding: 0.75rem 0 0.65rem;
+   border-bottom: 1px solid var(--border);
+   margin-bottom: 0.75rem;
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: 0.6rem 1rem;
+ }
+ .topbar-title { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+ .topbar h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+ .sub { color: var(--subtle); font-size: 0.84rem; }
+ .sub code { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
+ .warn {
+   background: var(--warn-bg);
+   color: var(--warn-text);
+   padding: 0.55rem 0.85rem;
+   border-left: 3px solid var(--warn-border);
+   border-radius: 5px;
+   margin-bottom: 1rem;
+   font-size: 0.86rem;
+   line-height: 1.45;
+ }
  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1.2rem; align-items: start; }
- @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } .sidenav { position: static !important; max-height: none !important; } }
  .content { min-width: 0; }
- .sidenav { position: sticky; top: 5.5rem; max-height: calc(100vh - 6rem); overflow-y: auto;
-   border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; background: rgba(127,127,127,0.04); }
- .sidenav h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #888;
-   margin: 0.2rem 0.8rem 0.3rem; font-weight: 600; }
- .sidenav .nav-section { padding: 0.55rem 0.8rem 0.15rem; font-size: 0.74rem; text-transform: uppercase;
-   letter-spacing: 0.05em; color: #666; font-weight: 700; }
- .sidenav .nav-section small { display: block; margin-top: 0.12rem; color: #888; font-size: 0.74rem;
-   font-weight: 400; text-transform: none; letter-spacing: normal; line-height: 1.3; }
- .sidenav a { display: block; padding: 0.4rem 0.8rem 0.4rem 1.1rem; text-decoration: none; color: inherit;
-   border-left: 3px solid transparent; font-size: 0.92rem; line-height: 1.25; }
- .sidenav a:hover { background: rgba(127,127,127,0.1); }
- .sidenav a.active { border-left-color: var(--accent); background: rgba(58,123,213,0.1); font-weight: 600; }
- .sidenav a small { display: block; font-size: 0.75rem; color: #888; font-weight: 400; margin-top: 0.1rem; }
+ .sidenav {
+   position: sticky;
+   top: 4.4rem;
+   max-height: calc(100vh - 5rem);
+   overflow-y: auto;
+   border: 1px solid var(--border);
+   border-radius: 8px;
+   padding: 0.35rem 0 0.5rem;
+   background: var(--surface);
+ }
+ .nav-mobile-toggle {
+   display: none;
+   width: 100%;
+   text-align: left;
+   font-weight: 600;
+   border: 0;
+   border-bottom: 1px solid var(--border-soft);
+   border-radius: 0;
+   background: transparent;
+   padding: 0.55rem 0.8rem;
+ }
+ .sidenav h3 {
+   font-size: 0.72rem;
+   text-transform: uppercase;
+   letter-spacing: 0.06em;
+   color: var(--subtle);
+   margin: 0.35rem 0.75rem 0.25rem;
+   font-weight: 700;
+ }
+ .sidenav .nav-section {
+   padding: 0.55rem 0.75rem 0.15rem;
+   font-size: 0.73rem;
+   text-transform: uppercase;
+   letter-spacing: 0.05em;
+   color: var(--muted);
+   font-weight: 700;
+   border-top: 1px solid var(--border-soft);
+   margin-top: 0.25rem;
+ }
+ .sidenav .nav-section:first-of-type { border-top: 0; margin-top: 0; }
+ .sidenav .nav-section small {
+   display: block;
+   margin-top: 0.12rem;
+   color: var(--subtle);
+   font-size: 0.72rem;
+   font-weight: 400;
+   text-transform: none;
+   letter-spacing: normal;
+   line-height: 1.3;
+ }
+ .sidenav a {
+   display: block;
+   padding: 0.36rem 0.75rem 0.36rem 0.95rem;
+   text-decoration: none;
+   color: var(--text);
+   border-left: 3px solid transparent;
+   font-size: 0.88rem;
+   line-height: 1.3;
+   overflow-wrap: anywhere;
+ }
+ .sidenav a:hover { background: var(--surface-subtle); }
+ .sidenav a.active { border-left-color: var(--accent); background: var(--accent-soft); font-weight: 600; color: var(--accent-text); }
+ .sidenav a small { display: block; font-size: 0.73rem; color: var(--subtle); font-weight: 400; margin-top: 0.1rem; }
  .sidenav .subnav { display: flex; flex-direction: column; }
- .sidenav .subnav a { padding: 0.22rem 0.6rem 0.22rem 2rem; font-size: 0.85rem; border-left: 3px solid transparent; color: #555; }
- .sidenav .subnav a:hover { background: rgba(127,127,127,0.08); }
- .sidenav .subnav a.active { border-left-color: var(--accent); background: rgba(58,123,213,0.07); color: inherit; font-weight: 600; }
- .sidenav .subnav a .idx { display: inline-block; min-width: 1.6em; color: #888; font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; }
- .sidenav .subnav .empty { padding: 0.2rem 0.6rem 0.2rem 2rem; font-size: 0.78rem; color: #888; font-style: italic; }
- .sidenav .nav-filter { padding: 0.4rem 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
- .sidenav .nav-filter input { width: 100%; box-sizing: border-box; padding: 0.25rem 0.4rem; font-size: 0.85rem; font-family: inherit; }
- .sidenav .nav-empty { padding: 0.4rem 0.8rem; font-size: 0.8rem; color: #888; font-style: italic; }
- .section-super { margin: 0 0 0.9rem 0; padding: 0.65rem 0.8rem; border: 1px solid var(--border);
-   border-radius: 6px; background: rgba(58,123,213,0.05); }
- .section-super .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;
-   color: #2f5f98; font-weight: 700; }
- .section-super .section-hint { margin-top: 0.2rem; color: #666; font-size: 0.86rem; }
- section.group-section { margin-bottom: 1.6rem; scroll-margin-top: 5.5rem; }
- section.group-section > h2 { margin: 0 0 0.2rem 0; font-size: 1.1rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--accent); }
- section.group-section > .group-hint { color: #888; font-size: 0.85rem; margin-bottom: 0.6rem; }
- .field { border: 1px solid var(--border); border-radius: 5px; padding: 0.5rem 0.7rem; margin-bottom: var(--gap); background: Canvas; }
- .group .item { scroll-margin-top: 5.5rem; }
- .group .item.nav-flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow 1.2s ease-out; }
- .field > label { display: flex; align-items: baseline; gap: 0.4rem; font-weight: 600; }
- .field .desc { color: #888; font-size: 0.82rem; margin: 0.15rem 0 0.4rem 0; }
+ .sidenav .subnav a {
+   padding: 0.22rem 0.6rem 0.22rem 1.45rem;
+   font-size: 0.81rem;
+   border-left: 3px solid transparent;
+   color: var(--muted);
+   overflow-wrap: anywhere;
+   word-break: break-word;
+ }
+ .sidenav .subnav a:hover { background: var(--surface-subtle); color: var(--text); }
+ .sidenav .subnav a.active { border-left-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+ .sidenav .subnav a .idx { display: inline-block; min-width: 1.5em; color: var(--subtle); font-family: ui-monospace, Consolas, monospace; font-size: 0.73rem; }
+ .sidenav .subnav .empty { padding: 0.2rem 0.6rem 0.2rem 1.45rem; font-size: 0.76rem; color: var(--subtle); font-style: italic; }
+ .sidenav .nav-filter { padding: 0.45rem 0.6rem 0.5rem; border-bottom: 1px solid var(--border-soft); }
+ .sidenav .nav-filter input {
+   width: 100%;
+   padding: 0.32rem 0.5rem;
+   font-size: 0.82rem;
+   font-family: inherit;
+   border: 1px solid var(--border);
+   border-radius: 5px;
+   background: var(--surface-subtle);
+   color: var(--text);
+ }
+ .sidenav .nav-filter-count { font-size: 0.73rem; color: var(--subtle); margin-top: 0.25rem; }
+ .sidenav .nav-empty { padding: 0.4rem 0.75rem; font-size: 0.8rem; color: var(--subtle); font-style: italic; }
+
+ @media (max-width: 760px) {
+   body { padding: 0 0.75rem 2rem; }
+   .layout { grid-template-columns: minmax(0, 1fr); }
+   .sidenav { position: static !important; max-height: none !important; padding: 0; }
+   .nav-mobile-toggle { display: flex; justify-content: space-between; align-items: center; }
+   .sidenav.mobile-collapsed .nav-body { display: none; }
+ }
+
+ .section-super {
+   margin: 0 0 0.85rem 0;
+   padding: 0.65rem 0.9rem;
+   border: 1px solid var(--border);
+   border-radius: 7px;
+   background: var(--accent-soft);
+ }
+ .section-super .section-title {
+   font-size: 0.78rem;
+   text-transform: uppercase;
+   letter-spacing: 0.06em;
+   color: var(--accent-text);
+   font-weight: 700;
+ }
+ .section-super .section-hint { margin-top: 0.18rem; color: var(--muted); font-size: 0.85rem; }
+
+ section.group-section {
+   --group-accent: var(--accent);
+   margin-bottom: 1.5rem;
+   scroll-margin-top: 4.8rem;
+ }
+ section.group-section[data-group="model_sources_ollama"] { --group-accent: #059669; }
+ section.group-section[data-group="model_sources_llama_cpp"] { --group-accent: #d97706; }
+ section.group-section[data-group="model_sources_comfyui"] { --group-accent: #7c3aed; }
+ section.group-section[data-group="model_sources_decision"] { --group-accent: #0891b2; }
+ section.group-section[data-group="model_sources_generic_openai"] { --group-accent: #0284c7; }
+ section.group-section[data-group="interface_ollama"],
+ section.group-section[data-group="interface_api"] { --group-accent: #4f46e5; }
+
+ section.group-section > h2 {
+   margin: 0 0 0.25rem 0;
+   font-size: 1.05rem;
+   padding-bottom: 0.3rem;
+   border-bottom: 2px solid var(--group-accent);
+   display: flex;
+   align-items: center;
+   gap: 0.5rem;
+ }
+ .group-dot {
+   width: 9px;
+   height: 9px;
+   border-radius: 50%;
+   background: var(--group-accent);
+   display: inline-block;
+   flex: none;
+ }
+ section.group-section > .group-hint { color: var(--subtle); font-size: 0.84rem; margin-bottom: 0.65rem; }
+
+ .field {
+   border: 1px solid var(--border);
+   border-radius: 6px;
+   padding: 0.55rem 0.75rem;
+   margin-bottom: var(--gap);
+   background: var(--surface);
+ }
+ .field > label { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+ .field .desc { color: var(--subtle); font-size: 0.8rem; margin: 0.15rem 0 0.4rem 0; line-height: 1.45; }
+ .req-badge { color: var(--danger); font-weight: 500; font-size: 0.78rem; }
  .field input[type=text], .field input[type=password], .field input[type=number],
- .field textarea, .field select {
-   width: 100%; box-sizing: border-box; padding: 0.3rem 0.4rem;
-   font-family: inherit; font-size: 0.92rem;
+ .field textarea, .field select, #raw {
+   width: 100%;
+   box-sizing: border-box;
+   padding: 0.36rem 0.5rem;
+   font-family: inherit;
+   font-size: 0.9rem;
+   border: 1px solid var(--border);
+   border-radius: 5px;
+   background: var(--surface);
+   color: var(--text);
+ }
+ .field input:focus, .field textarea:focus, .field select:focus, #raw:focus {
+   outline: 2px solid var(--accent-soft);
+   border-color: var(--accent);
  }
  .field textarea { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; min-height: 4.5rem; }
+ #raw {
+   min-height: 70vh;
+   padding: 0.8rem 0.95rem;
+   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+   font-size: 13px;
+   line-height: 1.55;
+   resize: vertical;
+ }
  .field.disabled > .body { opacity: 0.45; pointer-events: none; }
  .bool-row { display: flex; align-items: center; gap: 0.5rem; }
  .bool-row .bool-label { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
- .bool-row .bool-label.t { color: #2a8a2a; }
- .bool-row .bool-label.f { color: #c0392b; }
- .entries { display: flex; flex-direction: column; gap: 0.3rem; }
+ .bool-row .bool-label.t { color: var(--ok); }
+ .bool-row .bool-label.f { color: var(--danger); }
+
+ .entries { display: flex; flex-direction: column; gap: 0.35rem; }
  .entries .entry { display: flex; gap: 0.4rem; align-items: center; }
  .entries .entry input { flex: 1; }
- .entries .empty { color: #888; font-size: 0.85rem; font-style: italic; }
- .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100;
-   display: flex; align-items: center; justify-content: center; }
- .modal { background: Canvas; color: CanvasText; border: 1px solid var(--border);
-   border-radius: 6px; padding: 1rem 1.2rem; max-width: 560px; width: 90%;
-   max-height: 80vh; display: flex; flex-direction: column; gap: 0.6rem; }
- .modal h2 { margin: 0; font-size: 1.1rem; }
- .modal .modal-body { overflow-y: auto; max-height: 55vh; border: 1px solid var(--border);
-   padding: 0.5rem 0.7rem; border-radius: 4px; }
- .modal .modal-body label { display: flex; align-items: center; gap: 0.5rem;
-   padding: 0.15rem 0; font-family: ui-monospace, Consolas, monospace; font-size: 0.9rem; }
- .modal .modal-body label.exists { color: #888; }
- .modal .modal-body .tag { font-size: 0.7rem; padding: 0 0.3rem; border-radius: 2px;
-   background: rgba(127,127,127,0.2); }
+ .entries .empty { color: var(--subtle); font-size: 0.83rem; font-style: italic; }
+
+ .group {
+   border: 1px solid var(--border-soft);
+   border-radius: 6px;
+   padding: 0.55rem 0.65rem;
+   margin-bottom: var(--gap);
+   background: var(--surface-subtle);
+ }
+ .group-toolbar {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   flex-wrap: wrap;
+   gap: 0.4rem;
+   margin-bottom: 0.45rem;
+ }
+ .group-count { font-size: 0.78rem; color: var(--subtle); font-weight: 600; }
+ .group-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+
+ .group .item {
+   border: 1px solid var(--border);
+   border-left: 3px solid var(--group-accent, var(--accent));
+   margin-bottom: 0.45rem;
+   background: var(--surface);
+   border-radius: 6px;
+   scroll-margin-top: 4.8rem;
+   overflow: hidden;
+ }
+ .group .item.nav-flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow 1.2s ease-out; }
+ .item-head {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 0.6rem;
+   padding: 0.48rem 0.65rem;
+   background: var(--surface-subtle);
+   cursor: pointer;
+   user-select: none;
+ }
+ .item-head:hover { background: var(--surface-hover); }
+ .item-head-main {
+   display: flex;
+   align-items: center;
+   gap: 0.45rem;
+   min-width: 0;
+   flex: 1;
+   flex-wrap: wrap;
+ }
+ .item-chev {
+   font-size: 0.78rem;
+   color: var(--subtle);
+   width: 1rem;
+   text-align: center;
+   flex: none;
+ }
+ .item-idx {
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.75rem;
+   color: var(--subtle);
+   padding: 0.05rem 0.35rem;
+   border-radius: 4px;
+   background: var(--surface);
+   border: 1px solid var(--border-soft);
+ }
+ .item-title {
+   font-weight: 600;
+   font-size: 0.9rem;
+   color: var(--text);
+   overflow-wrap: anywhere;
+ }
+ .item-meta {
+   font-size: 0.78rem;
+   color: var(--subtle);
+   font-family: ui-monospace, Consolas, monospace;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   max-width: 44ch;
+ }
+ .item-head-actions { display: flex; align-items: center; gap: 0.35rem; flex: none; }
+ .item-body {
+   padding: 0.6rem 0.65rem 0.35rem;
+   border-top: 1px solid var(--border-soft);
+ }
+ .group .item.collapsed > .item-body { display: none; }
+
+ /* Compact table for exposed_models and source models */
+ .compact-table-wrap {
+   width: 100%;
+   overflow-x: auto;
+   border: 1px solid var(--border);
+   border-radius: 6px;
+   background: var(--surface);
+   margin-bottom: 0.45rem;
+ }
+ .compact-table-bar {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 0.5rem;
+   padding: 0.4rem 0.6rem;
+   border-bottom: 1px solid var(--border-soft);
+   background: var(--surface-subtle);
+   flex-wrap: wrap;
+ }
+ .compact-table-bar input[type=search] {
+   max-width: 240px;
+   padding: 0.22rem 0.45rem;
+   font-size: 0.8rem;
+ }
+ .compact-table {
+   width: 100%;
+   border-collapse: collapse;
+   font-size: 0.84rem;
+ }
+ .compact-table th, .compact-table td {
+   padding: 0.32rem 0.45rem;
+   border-bottom: 1px solid var(--border-soft);
+   text-align: left;
+   vertical-align: middle;
+ }
+ .compact-table th {
+   font-size: 0.76rem;
+   color: var(--muted);
+   background: var(--surface-subtle);
+   font-weight: 600;
+   white-space: nowrap;
+ }
+ .compact-table tr:last-child td { border-bottom: 0; }
+ .compact-table td.col-idx {
+   width: 2.2rem;
+   color: var(--subtle);
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.75rem;
+   text-align: right;
+ }
+ .compact-table td.col-act { width: 2.2rem; text-align: center; }
+ .compact-table td input[type=text] {
+   padding: 0.26rem 0.4rem;
+   font-size: 0.84rem;
+   font-family: ui-monospace, Consolas, monospace;
+ }
+ .compact-table tr.mismatch { background: var(--warn-bg); }
+ .route-badge {
+   display: inline-block;
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.75rem;
+   padding: 0.12rem 0.4rem;
+   border-radius: 4px;
+   white-space: nowrap;
+   max-width: 28ch;
+   overflow: hidden;
+   text-overflow: ellipsis;
+ }
+ .route-badge.ok { background: var(--surface-subtle); color: var(--muted); }
+ .route-badge.warn { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
+
+ .modal-back {
+   position: fixed;
+   inset: 0;
+   background: rgba(15, 23, 42, 0.55);
+   z-index: 100;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+ }
+ .modal {
+   background: var(--surface);
+   color: var(--text);
+   border: 1px solid var(--border);
+   border-radius: 8px;
+   padding: 1rem 1.2rem;
+   max-width: 580px;
+   width: 92%;
+   max-height: 82vh;
+   display: flex;
+   flex-direction: column;
+   gap: 0.6rem;
+   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+ }
+ .modal h2 { margin: 0; font-size: 1.05rem; }
+ .modal .modal-body {
+   overflow-y: auto;
+   max-height: 55vh;
+   border: 1px solid var(--border);
+   padding: 0.5rem 0.7rem;
+   border-radius: 5px;
+ }
+ .modal .modal-body label {
+   display: flex;
+   align-items: center;
+   gap: 0.5rem;
+   padding: 0.18rem 0;
+   font-family: ui-monospace, Consolas, monospace;
+   font-size: 0.88rem;
+ }
+ .modal .modal-body label.exists { color: var(--subtle); }
+ .modal .modal-body .tag {
+   font-size: 0.7rem;
+   padding: 0.05rem 0.35rem;
+   border-radius: 3px;
+   background: var(--surface-subtle);
+   color: var(--muted);
+ }
+ .modal .modal-body .tag.new { background: var(--ok-soft); color: var(--ok); }
  .modal .modal-foot { display: flex; justify-content: flex-end; gap: 0.5rem; }
- .modal .modal-tools { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
- .group { border: 1px dashed var(--border); border-radius: 5px; padding: 0.5rem 0.7rem; margin-bottom: var(--gap); background: rgba(127,127,127,0.04); }
- .group .item { border-left: 3px solid var(--border); padding: 0.4rem 0.6rem; margin-bottom: 0.5rem; background: rgba(127,127,127,0.04); border-radius: 3px; }
+ .modal .modal-tools { display: flex; gap: 0.5rem; align-items: center; font-size: 0.84rem; flex-wrap: wrap; }
+
  .map-key { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
  .map-key input { flex: 1; }
- button { padding: 0.35rem 0.8rem; font-size: 0.9rem; cursor: pointer; }
- button.primary { font-weight: 600; }
- button.danger { color: #c0392b; }
- button.detect { font-size: 0.8rem; padding: 0.2rem 0.5rem; }
- .row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
- #status { margin-left: 0.5rem; font-size: 0.9rem; min-height: 1.2em; }
- #status.ok { color: #2a8a2a; }
- #status.err { color: #c0392b; white-space: pre-wrap; }
- details > summary { cursor: pointer; }
- details pre { overflow-x: hidden; overflow-y: auto; max-height: 50vh; box-sizing: border-box;
-   white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(127,127,127,0.08); padding: 0.5rem; border-radius: 4px; }
+
+ button {
+   padding: 0.35rem 0.75rem;
+   font-size: 0.85rem;
+   font-family: inherit;
+   border: 1px solid var(--border);
+   border-radius: 5px;
+   background: var(--surface);
+   color: var(--text);
+   cursor: pointer;
+ }
+ button:hover { background: var(--surface-subtle); }
+ button.primary {
+   background: var(--accent);
+   border-color: var(--accent);
+   color: #fff;
+   font-weight: 600;
+ }
+ button.primary:hover { filter: brightness(0.95); }
+ button.active-mode {
+   border-color: var(--accent);
+   background: var(--accent-soft);
+   color: var(--accent-text);
+   font-weight: 600;
+ }
+ button.danger { color: var(--danger); border-color: var(--border); }
+ button.danger:hover { background: var(--danger-soft); border-color: var(--danger); }
+ button.detect { font-size: 0.78rem; padding: 0.2rem 0.5rem; }
+ button.icon-rm { padding: 0.15rem 0.45rem; font-size: 0.85rem; line-height: 1.1; }
+ .row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
+ #status { margin-left: 0.35rem; font-size: 0.86rem; min-height: 1.2em; font-weight: 500; }
+ #status.ok { color: var(--ok); }
+ #status.err { color: var(--danger); white-space: pre-wrap; }
+ details > summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; }
+ details pre {
+   overflow-x: hidden; overflow-y: auto;
+   max-height: 50vh;
+   box-sizing: border-box;
+   white-space: pre-wrap; overflow-wrap: anywhere;
+   background: var(--surface-subtle);
+   border: 1px solid var(--border-soft);
+   padding: 0.6rem;
+   border-radius: 5px;
+   font-size: 0.8rem;
+ }
  .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <h1>fake-ollama config editor</h1>
+  <div class="topbar-title">
+    <h1>fake-ollama config editor</h1>
+    <span class="sub">file: <code id="path">(loading...)</code></span>
+  </div>
   <div class="row">
-    <button class="primary" id="save">Save & Reload</button>
-    <button id="reload">Discard & Reload from disk</button>
-    <button id="rawmode">Toggle raw JSON</button>
+    <button class="primary" id="save">Save &amp; Reload</button>
+    <button id="reload">Discard &amp; Reload</button>
+    <button id="collapseAll" type="button" title="折叠所有配置卡片">折叠全部卡片</button>
+    <button id="expandAll" type="button" title="展开所有配置卡片">展开全部卡片</button>
+    <button id="rawmode" type="button">Toggle raw JSON</button>
     <span id="status"></span>
   </div>
 </div>
 
-<div class="sub">file: <code id="path">(loading...)</code></div>
 <div class="warn">
-  默认仅允许本机管理。远程访问需设置 <code>management_access_tokens</code>，与模型接口的 API key 分开。
+  默认仅允许本机管理。远程访问需配置独立 <code>management_access_tokens</code>，与模型接口的 API key 分开。
 </div>
 
 <div class="layout">
-  <aside class="sidenav" id="sidenav">
-    <div class="nav-filter"><input type="search" id="navFilter" placeholder="过滤 sections / targets / models" autocomplete="off"></div>
-    <h3>Sections</h3>
+  <aside class="sidenav mobile-collapsed" id="sidenav">
+    <button type="button" class="nav-mobile-toggle" id="navMobileToggle">
+      <span>配置分组导航</span>
+      <span id="navMobileArrow">▸ 展开</span>
+    </button>
+    <div class="nav-body" id="navBody">
+      <div class="nav-filter">
+        <input type="search" id="navFilter" placeholder="过滤配置 / target / 模型…" autocomplete="off">
+        <div class="nav-filter-count" id="navFilterCount" hidden></div>
+      </div>
+      <h3>Sections</h3>
+    </div>
   </aside>
   <main class="content">
     <div id="form"></div>
-<datalist id="dl-model-names"></datalist>
-<datalist id="dl-source-names"></datalist>
-<textarea id="raw" hidden></textarea>
+    <datalist id="dl-model-names"></datalist>
+    <datalist id="dl-source-names"></datalist>
+    <textarea id="raw" hidden aria-label="Raw config JSON"></textarea>
     <details style="margin-top: 1rem;">
       <summary>当前 schema（只读）</summary>
       <pre id="schemaDump"></pre>
@@ -150,11 +606,19 @@ const $status = document.getElementById('status');
 const $path = document.getElementById('path');
 const $schemaDump = document.getElementById('schemaDump');
 const $sidenav = document.getElementById('sidenav');
+const $navBody = document.getElementById('navBody');
 
 let SCHEMA = [];
 let GROUPS = [];
 let RAW_MODE = false;
 const PROBED_MODEL_NAMES = new Set();
+const ALL_COLLAPSIBLE_CONTROLLERS = [];
+const EXPOSURE_VALIDATORS = [];
+
+document.getElementById('navMobileToggle').addEventListener('click', () => {
+  const collapsed = $sidenav.classList.toggle('mobile-collapsed');
+  document.getElementById('navMobileArrow').textContent = collapsed ? '▸ 展开' : '▾ 收起';
+});
 
 function setStatus(text, kind) {
   $status.textContent = text;
@@ -288,7 +752,7 @@ function makeStringList(field, value) {
   const empty = el('div', {class: 'empty'}, '(empty — click “+ add” to insert)');
   function refreshEmpty() {
     if (rows.length === 0) {
-      if (!wrap.contains(empty)) wrap.insertBefore(empty, addBtn);
+      if (!wrap.contains(empty)) wrap.insertBefore(empty, actionRow);
     } else if (wrap.contains(empty)) {
       wrap.removeChild(empty);
     }
@@ -322,39 +786,39 @@ function makeStringList(field, value) {
         }}, 'Generate');
       extras.push(gen);
     }
-    const rm = el('button', {class: 'danger', type: 'button', onclick: () => {
+    const rm = el('button', {class: 'danger icon-rm', type: 'button', title: 'Remove', onclick: () => {
       wrap.removeChild(row);
       rows.splice(rows.indexOf(entry), 1);
       refreshEmpty();
     }}, '×');
     const row = el('div', {class: 'entry'}, input, ...extras, rm);
     rows.push(entry);
-    wrap.insertBefore(row, addBtn);
+    wrap.insertBefore(row, actionRow);
     return input;
   }
   const addLabel = field.generate_each ? '+ add (blank)' : '+ add';
-  const addBtn = el('button', {type: 'button', onclick: () => {
+  const addBtn = el('button', {type: 'button', class: 'detect', onclick: () => {
     const i = addRow('');
     refreshEmpty();
     i.focus();
   }}, addLabel);
-  wrap.append(addBtn);
+  const actionRow = el('div', {class: 'row'}, addBtn);
   if (field.generate_each) {
-    const genBtn = el('button', {type: 'button',
-      style: 'margin-left:0.4rem;', onclick: async () => {
-        let token;
-        try {
-          token = await requestGeneratedToken();
-        } catch (err) {
-          alert('Token generation failed: ' + err.message);
-          return;
-        }
-        const i = addRow(token);
-        if (i.type === 'password') i.type = 'text';
-        refreshEmpty();
-      }}, '+ generate token');
-    wrap.append(genBtn);
+    const genBtn = el('button', {type: 'button', class: 'detect', onclick: async () => {
+      let token;
+      try {
+        token = await requestGeneratedToken();
+      } catch (err) {
+        alert('Token generation failed: ' + err.message);
+        return;
+      }
+      const i = addRow(token);
+      if (i.type === 'password') i.type = 'text';
+      refreshEmpty();
+    }}, '+ generate token');
+    actionRow.append(genBtn);
   }
+  wrap.append(actionRow);
   if (Array.isArray(value)) for (const v of value) addRow(v);
   refreshEmpty();
   return {
@@ -362,7 +826,6 @@ function makeStringList(field, value) {
     read: () => rows.map(r => r.input.value.trim()).filter(Boolean),
     get: () => rows.map(r => r.input.value.trim()).filter(Boolean),
     set: (arr) => {
-      // Replace all rows with the given list.
       for (const r of rows.slice()) {
         const node = r.input.parentNode;
         if (node && node.parentNode === wrap) wrap.removeChild(node);
@@ -379,10 +842,6 @@ function makeStringList(field, value) {
   };
 }
 
-// Modal dialog: show a list of candidate models with checkboxes; pre-checks
-// items already present in `existing`. Resolves to {selected: string[]}
-// (only the items the user wants to keep) or null on cancel. The caller
-// decides whether to merge or replace.
 function pickModelsDialog({title, candidates, existing}) {
   return new Promise((resolve) => {
     const existingSet = new Set(existing || []);
@@ -393,10 +852,10 @@ function pickModelsDialog({title, candidates, existing}) {
     for (const name of candidates) {
       const cb = el('input', {type: 'checkbox'});
       const isExisting = existingSet.has(name);
-      cb.checked = !isExisting;  // pre-check only NEW models
+      cb.checked = !isExisting;
       const tag = isExisting
         ? el('span', {class: 'tag'}, 'already added')
-        : el('span', {class: 'tag', style: 'background:rgba(42,138,42,0.25);'}, 'new');
+        : el('span', {class: 'tag new'}, 'new');
       const lab = el('label', {class: isExisting ? 'exists' : ''}, cb, name, tag);
       body.append(lab);
       checkboxes.push({cb, name});
@@ -406,20 +865,19 @@ function pickModelsDialog({title, candidates, existing}) {
       body.append(el('div', {class: 'empty'}, '(上游未返回任何模型)'));
     }
 
-    const checkAll = el('button', {type: 'button', onclick: () => {
+    const checkAll = el('button', {type: 'button', class: 'detect', onclick: () => {
       for (const {cb} of checkboxes) cb.checked = true;
     }}, 'Check all');
-    const checkNone = el('button', {type: 'button', onclick: () => {
+    const checkNone = el('button', {type: 'button', class: 'detect', onclick: () => {
       for (const {cb} of checkboxes) cb.checked = false;
     }}, 'Check none');
-    const checkNew = el('button', {type: 'button', onclick: () => {
+    const checkNew = el('button', {type: 'button', class: 'detect', onclick: () => {
       for (const {cb, name} of checkboxes) cb.checked = !existingSet.has(name);
     }}, 'Only new');
 
     const cancel = el('button', {type: 'button', onclick: () => close(null)}, 'Cancel');
     const merge = el('button', {class: 'primary', type: 'button', onclick: () => {
       const picked = checkboxes.filter(x => x.cb.checked).map(x => x.name);
-      // Merge: keep existing + add picked (de-dup, preserve order: existing first, then new picks).
       const seen = new Set(existing || []);
       const out = [...(existing || [])];
       for (const n of picked) if (!seen.has(n)) { out.push(n); seen.add(n); }
@@ -433,7 +891,7 @@ function pickModelsDialog({title, candidates, existing}) {
     const dialog = el('div', {class: 'modal'},
       el('h2', {}, title || 'Detected models'),
       el('div', {class: 'modal-tools'}, checkAll, checkNone, checkNew,
-        el('span', {style: 'margin-left:auto;color:#888;'},
+        el('span', {style: 'margin-left:auto;color:var(--subtle);'},
           candidates.length + ' total, ' + fresh.length + ' new')),
       body,
       el('div', {class: 'modal-foot'}, cancel, replace, merge),
@@ -460,7 +918,7 @@ function makeStringMap(field, value) {
     const vi = el('input', {type: 'text', placeholder: 'value'});
     vi.value = v == null ? '' : String(v);
     const entry = {ki, vi};
-    const rm = el('button', {class: 'danger', type: 'button', onclick: () => {
+    const rm = el('button', {class: 'danger icon-rm', type: 'button', onclick: () => {
       wrap.removeChild(row);
       rows.splice(rows.indexOf(entry), 1);
     }}, '×');
@@ -468,7 +926,7 @@ function makeStringMap(field, value) {
     rows.push(entry);
     wrap.insertBefore(row, addBtn);
   }
-  const addBtn = el('button', {type: 'button', onclick: () => addRow()}, '+ add entry');
+  const addBtn = el('button', {type: 'button', class: 'detect', onclick: () => addRow()}, '+ add entry');
   wrap.append(addBtn);
   if (value && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) addRow(k, v);
@@ -539,23 +997,409 @@ function makeObject(field, value) {
   };
 }
 
+function isCompactTableField(field) {
+  return (field.key === 'exposed_models' || field.key === 'models')
+    && Array.isArray(field.item_schema)
+    && field.item_schema.every(sub => !sub.type || sub.type === 'string');
+}
+
+function normalizeTaglessOllama(name) {
+  const s = String(name || '').trim();
+  return s.endsWith(':latest') ? s.slice(0, -7) : s;
+}
+
+function collectSourceModelsDirectory() {
+  const dir = new Map(); // sourceName -> {kind, models: Set}
+  function addSource(name, kind, models) {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    const set = new Set();
+    for (const m of models) {
+      if (m) set.add(String(m).trim());
+    }
+    dir.set(clean, {kind, models: set});
+  }
+  for (const {field, r} of topRenderers) {
+    if (!r || typeof r.read !== 'function') continue;
+    let arr;
+    try { arr = r.read(); } catch (_) { continue; }
+    if (!Array.isArray(arr)) continue;
+    if (field.key === 'anthropic_upstreams' || field.key === 'openai_upstreams'
+        || field.key === 'generic_openai_targets' || field.key === 'ollama_targets') {
+      const kind = field.key === 'ollama_targets' ? 'ollama' : 'multi';
+      for (const item of arr) {
+        if (!item) continue;
+        const names = [];
+        for (const m of (item.models || [])) {
+          if (typeof m === 'string') names.push(m);
+          else if (m && typeof m === 'object') names.push(m.alias || m.name);
+        }
+        addSource(item.name, kind, names);
+      }
+    } else if (field.key === 'llama_cpp_targets' || field.key === 'comfyui_targets') {
+      for (const item of arr) {
+        if (!item) continue;
+        addSource(item.name || item.model, 'single', [item.alias || item.model]);
+      }
+    } else if (field.key === 'decision_targets') {
+      for (const item of arr) {
+        if (!item) continue;
+        const names = [];
+        if (item.model) names.push(item.alias || item.model);
+        for (const m of (item.models || [])) {
+          if (typeof m === 'string') names.push(m);
+          else if (m && typeof m === 'object') names.push(m.alias || m.name);
+        }
+        addSource(item.name, 'decision', names);
+      }
+    }
+  }
+  return dir;
+}
+
+function refreshAllExposureValidations() {
+  for (const fn of EXPOSURE_VALIDATORS) {
+    try { fn(); } catch (_) {}
+  }
+}
+
+function makeCompactObjectTable(field, value) {
+  const isExposure = field.key === 'exposed_models';
+  const cols = field.item_schema;
+  const wrap = el('div');
+  const rows = [];
+  const changeListeners = [];
+  function fireChange() {
+    for (const cb of changeListeners) { try { cb(); } catch (e) { console.error(e); } }
+    refreshAllExposureValidations();
+  }
+
+  const countLabel = el('span', {class: 'group-count'}, '0 items');
+  const filterInput = el('input', {
+    type: 'search',
+    placeholder: isExposure ? '过滤 model / target / alias…' : '过滤模型…',
+    autocomplete: 'off',
+  });
+  const bar = el('div', {class: 'compact-table-bar'}, countLabel, filterInput);
+  const tbody = el('tbody');
+  const headCells = [el('th', {class: 'col-idx'}, '#')];
+  for (const sub of cols) {
+    headCells.push(el('th', {title: sub.description || ''},
+      sub.key,
+      sub.required ? el('span', {class: 'req-badge'}, ' *') : ' (可选)',
+    ));
+  }
+  if (isExposure) headCells.push(el('th', {}, '公开 ID / 校验'));
+  headCells.push(el('th', {class: 'col-act'}, ''));
+
+  const table = el('table', {class: 'compact-table'},
+    el('thead', {}, el('tr', {}, ...headCells)),
+    tbody,
+  );
+  const tableWrap = el('div', {class: 'compact-table-wrap'}, bar, table);
+  const emptyNote = el('div', {class: 'entries'}, el('div', {class: 'empty'}, '(empty — 点击下方按钮添加)'));
+
+  function applyRowFilter() {
+    const q = (filterInput.value || '').trim().toLowerCase();
+    let shown = 0;
+    rows.forEach((r, idx) => {
+      r.idxCell.textContent = String(idx + 1);
+      const hay = cols.map(c => (r.inputs[c.key]?.value || '').toLowerCase()).join(' ');
+      const match = !q || hay.includes(q);
+      r.tr.style.display = match ? '' : 'none';
+      if (match) shown += 1;
+    });
+    countLabel.textContent = q ? `${shown} / ${rows.length} 项` : `${rows.length} 项`;
+    bar.hidden = rows.length <= 5 && !q;
+    tableWrap.hidden = rows.length === 0;
+    emptyNote.hidden = rows.length > 0;
+  }
+  filterInput.addEventListener('input', applyRowFilter);
+
+  function validateRows() {
+    if (!isExposure) return;
+    const dir = collectSourceModelsDirectory();
+    const seenPublicIds = new Map();
+    for (const r of rows) {
+      const m = (r.inputs.model?.value || '').trim();
+      const t = (r.inputs.target?.value || '').trim();
+      const a = (r.inputs.alias?.value || '').trim();
+      const pubId = a || (m && t ? `${m}@${t}` : '');
+      if (pubId) seenPublicIds.set(pubId, (seenPublicIds.get(pubId) || 0) + 1);
+    }
+    for (const r of rows) {
+      const m = (r.inputs.model?.value || '').trim();
+      const t = (r.inputs.target?.value || '').trim();
+      const a = (r.inputs.alias?.value || '').trim();
+      const pubId = a || (m && t ? `${m}@${t}` : '');
+      let warn = '';
+      if (!m || !t) {
+        warn = '必填项缺失';
+      } else if (dir.size > 0 && !dir.has(t)) {
+        warn = `未知 target: ${t}`;
+      } else if (dir.has(t)) {
+        const src = dir.get(t);
+        if (src.models.size > 0 && !src.models.has(m)) {
+          const ollamaMatch = src.kind === 'ollama' && Array.from(src.models).some(
+            cand => normalizeTaglessOllama(cand) === normalizeTaglessOllama(m)
+          );
+          if (!ollamaMatch) warn = `target 中未声明 ${m}`;
+        }
+      }
+      if (!warn && pubId && (seenPublicIds.get(pubId) || 0) > 1) {
+        warn = `公开 ID 重复: ${pubId}`;
+      }
+      r.tr.classList.toggle('mismatch', Boolean(warn));
+      if (warn) {
+        r.statusBadge.className = 'route-badge warn';
+        r.statusBadge.textContent = '⚠ ' + warn;
+        r.statusBadge.title = warn;
+      } else {
+        r.statusBadge.className = 'route-badge ok';
+        r.statusBadge.textContent = '→ ' + pubId;
+        r.statusBadge.title = '客户端请求公开 ID: ' + pubId;
+      }
+    }
+  }
+  if (isExposure) EXPOSURE_VALIDATORS.push(validateRows);
+
+  function addRow(initial) {
+    const initObj = (initial && typeof initial === 'object') ? initial : {};
+    const extras = {};
+    const schemaKeys = new Set(cols.map(c => c.key));
+    for (const [k, v] of Object.entries(initObj)) {
+      if (!schemaKeys.has(k) && v !== undefined && v !== null) extras[k] = v;
+    }
+    const idxCell = el('td', {class: 'col-idx'}, String(rows.length + 1));
+    const inputs = {};
+    const cells = [idxCell];
+    for (const sub of cols) {
+      const inp = el('input', {
+        type: 'text',
+        placeholder: sub.required ? sub.key : '(可选)',
+      });
+      if (initObj[sub.key] != null) inp.value = String(initObj[sub.key]);
+      if (sub.autocomplete === 'model_names') {
+        inp.setAttribute('list', 'dl-model-names');
+        inp.addEventListener('focus', refreshModelDatalist);
+      } else if (sub.autocomplete === 'source_names') {
+        inp.setAttribute('list', 'dl-source-names');
+        inp.addEventListener('focus', refreshSourceDatalist);
+      }
+      inp.addEventListener('input', () => {
+        validateRows();
+        fireChange();
+      });
+      inputs[sub.key] = inp;
+      cells.push(el('td', {}, inp));
+    }
+    let statusBadge = null;
+    if (isExposure) {
+      statusBadge = el('span', {class: 'route-badge ok'}, '');
+      cells.push(el('td', {}, statusBadge));
+    }
+    const entry = {tr: null, idxCell, inputs, extras, statusBadge, itemBox: null};
+    const rm = el('button', {class: 'danger icon-rm', type: 'button', title: '删除此行', onclick: () => {
+      tbody.removeChild(tr);
+      rows.splice(rows.indexOf(entry), 1);
+      applyRowFilter();
+      validateRows();
+      fireChange();
+    }}, '×');
+    cells.push(el('td', {class: 'col-act'}, rm));
+    const tr = el('tr', {}, ...cells);
+    entry.tr = tr;
+    entry.itemBox = tr;
+    entry.renderer = {
+      getRenderer: (k) => inputs[k] ? {
+        get: () => inputs[k].value,
+        read: () => inputs[k].value,
+      } : null,
+      read: () => {
+        const out = {...extras};
+        for (const sub of cols) {
+          const val = (inputs[sub.key]?.value ?? '');
+          if (sub.required) out[sub.key] = val.trim();
+          else if (val.trim() !== '') out[sub.key] = val.trim();
+        }
+        return out;
+      },
+    };
+    rows.push(entry);
+    tbody.append(tr);
+    applyRowFilter();
+    validateRows();
+    return entry;
+  }
+
+  const addBtn = el('button', {type: 'button', class: 'detect', onclick: () => {
+    const r = addRow({});
+    fireChange();
+    const first = cols[0] && r.inputs[cols[0].key];
+    if (first) first.focus();
+  }}, '+ add ' + field.key.replace(/s$/, ''));
+
+  wrap.append(tableWrap, emptyNote, el('div', {class: 'row'}, addBtn));
+  if (Array.isArray(value)) for (const v of value) addRow(v);
+  applyRowFilter();
+  validateRows();
+
+  return {
+    node: wrap,
+    read: () => rows.map(r => r.renderer.read()),
+    get: () => {
+      if (field.key === 'models') {
+        return rows.map(r => (r.inputs.name?.value || '').trim()).filter(Boolean);
+      }
+      return rows.map(r => r.renderer.read());
+    },
+    set: (arr) => {
+      const prevByName = new Map();
+      if (field.key === 'models') {
+        for (const r of rows) {
+          const n = (r.inputs.name?.value || '').trim();
+          if (n) prevByName.set(n, r.renderer.read());
+        }
+      }
+      tbody.innerHTML = '';
+      rows.length = 0;
+      if (Array.isArray(arr)) {
+        for (const v of arr) {
+          if (typeof v === 'string') {
+            addRow(prevByName.get(v) || {name: v});
+          } else {
+            addRow(v);
+          }
+        }
+      }
+      applyRowFilter();
+      validateRows();
+      fireChange();
+    },
+    _items: rows,
+    _onChange: (cb) => changeListeners.push(cb),
+  };
+}
+
+function summarizeItem(field, renderer, idx) {
+  function val(k) {
+    const sub = renderer.getRenderer ? renderer.getRenderer(k) : null;
+    if (!sub) return '';
+    try {
+      const v = sub.get ? sub.get() : (sub.read ? sub.read() : '');
+      if (Array.isArray(v)) return v.join(', ');
+      return v == null ? '' : String(v).trim();
+    } catch (_) { return ''; }
+  }
+  let title = '';
+  const labelKeys = field.nav_label_keys || ['name', 'model', 'alias'];
+  if (field.nav_label_join) {
+    const parts = labelKeys.map(val).filter(Boolean);
+    title = parts.join(field.nav_label_join);
+  } else {
+    for (const k of labelKeys) {
+      const v = val(k);
+      if (v) { title = v; break; }
+    }
+  }
+  if (!title) title = `(unnamed #${idx + 1})`;
+
+  const metaParts = [];
+  if (field.key === 'ollama_interfaces' || field.key === 'api_interfaces') {
+    const host = val('host') || '127.0.0.1';
+    const port = val('port');
+    if (port) metaParts.push(`${host}:${port}`);
+    const exp = renderer.getRenderer && renderer.getRenderer('exposed_models');
+    if (exp && exp._items) metaParts.push(`${exp._items.length} exposed`);
+  } else if (field.key === 'model_profiles') {
+    const caps = val('capabilities');
+    const vram = val('estimated_vram_gb');
+    const ctx = val('context_length');
+    if (caps) metaParts.push(`[${caps}]`);
+    if (vram) metaParts.push(`VRAM ${vram}G`);
+    if (ctx) metaParts.push(`ctx ${ctx}`);
+  } else {
+    const preset = val('preset');
+    const model = val('model');
+    const url = val('base_url');
+    if (model && model !== title) metaParts.push(model);
+    if (preset) metaParts.push(preset);
+    if (url) metaParts.push(url);
+  }
+  return {title, meta: metaParts.join(' · ')};
+}
+
 function makeObjectList(field, value) {
+  if (isCompactTableField(field)) {
+    return makeCompactObjectTable(field, value);
+  }
   const wrap = el('div', {class: 'group'});
   const items = [];
   const changeListeners = [];
   let _idSeq = 0;
-  function fireChange() { for (const cb of changeListeners) { try { cb(); } catch (e) { console.error(e); } } }
-  function addItem(initial) {
+  const initialArr = Array.isArray(value) ? value : [];
+  const defaultCollapsed = initialArr.length > 2;
+
+  const countEl = el('span', {class: 'group-count'}, '');
+  const expandGroupBtn = el('button', {type: 'button', class: 'detect', onclick: () => setAllCollapsed(false)}, '展开本组');
+  const collapseGroupBtn = el('button', {type: 'button', class: 'detect', onclick: () => setAllCollapsed(true)}, '折叠本组');
+  const toolbar = el('div', {class: 'group-toolbar'},
+    countEl,
+    el('div', {class: 'group-actions'}, expandGroupBtn, collapseGroupBtn),
+  );
+  wrap.append(toolbar);
+
+  function updateToolbar() {
+    countEl.textContent = `${items.length} 项`;
+    toolbar.hidden = items.length <= 1;
+    items.forEach((entry, idx) => {
+      entry.idxEl.textContent = '#' + (idx + 1);
+      entry.refreshHeader(idx);
+    });
+  }
+
+  function setAllCollapsed(collapsed) {
+    for (const entry of items) entry.setCollapsed(collapsed);
+  }
+  ALL_COLLAPSIBLE_CONTROLLERS.push({setAllCollapsed});
+
+  function fireChange() {
+    updateToolbar();
+    refreshAllExposureValidations();
+    for (const cb of changeListeners) { try { cb(); } catch (e) { console.error(e); } }
+  }
+
+  function addItem(initial, startCollapsed = false) {
     const renderer = makeObjectGroup(field.item_schema, initial || {});
-    const entry = {id: ++_idSeq, renderer};
-    const remove = el('button', {class: 'danger', type: 'button', onclick: () => {
+    const chevEl = el('span', {class: 'item-chev'}, startCollapsed ? '▸' : '▾');
+    const idxEl = el('span', {class: 'item-idx'}, '#' + (items.length + 1));
+    const titleEl = el('strong', {class: 'item-title'}, '');
+    const metaEl = el('span', {class: 'item-meta'}, '');
+
+    const entry = {id: ++_idSeq, renderer, idxEl, itemBox: null};
+    function setCollapsed(c) {
+      itemBox.classList.toggle('collapsed', !!c);
+      chevEl.textContent = c ? '▸' : '▾';
+    }
+    entry.setCollapsed = setCollapsed;
+    entry.refreshHeader = (idx = items.indexOf(entry)) => {
+      const {title, meta} = summarizeItem(field, renderer, idx >= 0 ? idx : 0);
+      titleEl.textContent = title;
+      metaEl.textContent = meta;
+      metaEl.title = meta;
+    };
+
+    const remove = el('button', {class: 'danger detect', type: 'button', onclick: (ev) => {
+      ev.stopPropagation();
       wrap.removeChild(itemBox);
       items.splice(items.indexOf(entry), 1);
       fireChange();
     }}, 'Remove');
-    const headerChildren = [];
+
+    const headerActions = [];
     if (field.detect_models) {
-      const detectBtn = el('button', {class: 'detect', type: 'button', onclick: async () => {
+      const detectBtn = el('button', {class: 'detect', type: 'button', onclick: async (ev) => {
+        ev.stopPropagation();
         const baseUrl = renderer.getRenderer('base_url')?.read();
         const tokenR = renderer.getRenderer('auth_token');
         const token = tokenR ? tokenR.read() : '';
@@ -589,6 +1433,7 @@ function makeObjectList(field, value) {
             if (field.detect_models === 'llama_cpp') modelsR.set(result[0] || '');
             else modelsR.set(result);
           }
+          entry.refreshHeader();
           setStatus(field.detect_models === 'llama_cpp'
             ? 'model updated' : 'models updated (' + result.length + ' total)', 'ok');
         } catch (e) {
@@ -598,22 +1443,38 @@ function makeObjectList(field, value) {
           detectBtn.textContent = prev;
         }
       }}, 'Detect models');
-      headerChildren.push(detectBtn);
+      headerActions.push(detectBtn);
     }
-    headerChildren.push(remove);
-    const itemBox = el('div', {class: 'item'},
-      el('div', {class: 'row', style: 'justify-content: flex-end;'}, ...headerChildren),
-      renderer.node,
+    headerActions.push(remove);
+
+    const head = el('div', {class: 'item-head', onclick: () => {
+      setCollapsed(!itemBox.classList.contains('collapsed'));
+    }},
+      el('div', {class: 'item-head-main'}, chevEl, idxEl, titleEl, metaEl),
+      el('div', {class: 'item-head-actions'}, ...headerActions),
     );
+    const body = el('div', {class: 'item-body'}, renderer.node);
+    const itemBox = el('div', {class: 'item' + (startCollapsed ? ' collapsed' : '')}, head, body);
+    itemBox._expandCard = () => setCollapsed(false);
+    renderer.node.addEventListener('input', () => entry.refreshHeader());
+    renderer.node.addEventListener('change', () => entry.refreshHeader());
+
     entry.itemBox = itemBox;
     items.push(entry);
+    entry.refreshHeader(items.length - 1);
     wrap.insertBefore(itemBox, addBtn);
     fireChange();
+    return entry;
   }
-  const addBtn = el('button', {type: 'button', onclick: () => addItem({})},
-                       '+ add ' + field.key.replace(/s$/, ''));
+
+  const addBtn = el('button', {type: 'button', onclick: () => {
+    const added = addItem({}, false);
+    const firstInput = added.itemBox.querySelector('.item-body input[type="text"]');
+    if (firstInput) firstInput.focus();
+  }}, '+ add ' + field.key.replace(/s$/, ''));
   wrap.append(addBtn);
-  if (Array.isArray(value)) for (const v of value) addItem(v);
+  for (const v of initialArr) addItem(v, defaultCollapsed);
+  updateToolbar();
   return {
     node: wrap,
     read: () => items.map(i => i.renderer.read()),
@@ -637,13 +1498,13 @@ function makeObjectMap(field, value) {
     ki.value = key || '';
     const renderer = makeObjectGroup(field.item_schema, initial || {});
     const entry = {id: ++_idSeq, ki, renderer};
-    const remove = el('button', {class: 'danger', type: 'button', onclick: () => {
+    const remove = el('button', {class: 'danger detect', type: 'button', onclick: () => {
       wrap.removeChild(itemBox);
       items.splice(items.indexOf(entry), 1);
       fireChange();
     }}, 'Remove');
     const head = el('div', {class: 'map-key'}, el('strong', {}, 'key:'), ki, remove);
-    const itemBox = el('div', {class: 'item'}, head, renderer.node);
+    const itemBox = el('div', {class: 'item', style: 'padding:0.5rem 0.65rem;'}, head, renderer.node);
     entry.itemBox = itemBox;
     items.push(entry);
     wrap.insertBefore(itemBox, addBtn);
@@ -678,7 +1539,6 @@ function makeStringListSubsetOf(field, value, ctx) {
   const list = el('div', {style: 'display:flex;flex-direction:column;gap:0.1rem;margin-top:0.3rem;'});
   const status = el('div', {class: 'desc', style: 'margin:0.2rem 0 0;'});
   const checked = new Set(Array.isArray(value) ? value : []);
-  // Names known to the renderer at any point: union of sibling values + saved.
   let knownNames = Array.from(checked);
 
   function rerender() {
@@ -693,7 +1553,7 @@ function makeStringListSubsetOf(field, value, ctx) {
       cb.checked = checked.has(name);
       cb.onchange = () => { if (cb.checked) checked.add(name); else checked.delete(name); };
       const lab = el('label',
-        {style: 'display:flex;align-items:center;gap:0.4rem;padding:0.1rem 0;font-family:ui-monospace,Consolas,monospace;font-size:0.9rem;'},
+        {style: 'display:flex;align-items:center;gap:0.4rem;padding:0.1rem 0;font-family:ui-monospace,Consolas,monospace;font-size:0.88rem;'},
         cb, name);
       list.append(lab);
     }
@@ -705,7 +1565,6 @@ function makeStringListSubsetOf(field, value, ctx) {
     const seen = new Set();
     const merged = [];
     for (const n of siblingValues) if (!seen.has(n)) { seen.add(n); merged.push(n); }
-    // Keep stale checks visible so the user can decide to drop them.
     const stale = [];
     for (const n of checked) if (!seen.has(n)) stale.push(n);
     for (const n of stale) merged.push(n);
@@ -718,9 +1577,9 @@ function makeStringListSubsetOf(field, value, ctx) {
 
   const refreshBtn = el('button', {type: 'button', class: 'detect',
     onclick: doRefresh}, 'Refresh from ' + field.subset_of);
-  const allBtn = el('button', {type: 'button', class: 'detect', style: 'margin-left:0.3rem;',
+  const allBtn = el('button', {type: 'button', class: 'detect',
     onclick: () => { for (const n of knownNames) checked.add(n); rerender(); }}, 'Check all');
-  const noneBtn = el('button', {type: 'button', class: 'detect', style: 'margin-left:0.3rem;',
+  const noneBtn = el('button', {type: 'button', class: 'detect',
     onclick: () => { checked.clear(); rerender(); }}, 'Uncheck all');
   wrap.append(
     el('div', {class: 'row'}, refreshBtn, allBtn, noneBtn),
@@ -773,7 +1632,6 @@ function collectKnownModelNames() {
           if (entry && entry.model) out.add(String(entry.model));
         }
       } else if (m && typeof m === 'object') {
-        // legacy dict shape
         for (const k of Object.keys(m)) if (k) out.add(k);
       }
     }
@@ -801,7 +1659,6 @@ function collectKnownSourceNames() {
     if (!Array.isArray(arr)) return;
     for (const item of arr) {
       if (!item) continue;
-      // llama.cpp targets fall back to the `model` field when `name` is empty.
       const n = item.name || (fallbackKey ? item[fallbackKey] : '');
       if (n) out.add(String(n));
     }
@@ -809,6 +1666,7 @@ function collectKnownSourceNames() {
   for (const {field, r} of topRenderers) {
     if (field.key === 'anthropic_upstreams' || field.key === 'openai_upstreams'
         || field.key === 'generic_openai_targets'
+        || field.key === 'decision_targets'
         || field.key === 'ollama_targets') {
       walkList(r);
     } else if (field.key === 'llama_cpp_targets' || field.key === 'comfyui_targets') {
@@ -874,7 +1732,7 @@ function renderField(field, value, ctx) {
     labelChildren.push(presentBox);
   }
   labelChildren.push(field.key);
-  if (field.required) labelChildren.push(el('span', {style: 'color:#c0392b;font-weight:400;'}, ' *required'));
+  if (field.required) labelChildren.push(el('span', {class: 'req-badge'}, ' *required'));
 
   const defaultStr = (field.default === undefined || field.default === null)
     ? 'null'
@@ -904,7 +1762,6 @@ function renderField(field, value, ctx) {
     get: inner.get ? (...a) => inner.get(...a) : undefined,
     set: inner.set ? (...a) => { setPresent(true); return inner.set(...a); } : undefined,
     add: inner.add ? (...a) => { setPresent(true); return inner.add(...a); } : undefined,
-    // Pass through list/map internals so the sidebar sub-nav can hook them.
     _items: inner._items,
     _onChange: inner._onChange ? (cb) => inner._onChange(cb) : undefined,
   };
@@ -916,20 +1773,25 @@ let topRenderers = [];
 
 function slug(s) { return String(s).replace(/[^a-z0-9]+/gi, '-').toLowerCase(); }
 
-// Registered sub-nav builders, populated during renderForm. Each entry
-// rebuilds the nested <a> list under its parent section link.
 let subNavBuilders = [];
+
+function expandContainingItems(targetNode) {
+  let cur = targetNode;
+  while (cur && cur !== document.body) {
+    if (typeof cur._expandCard === 'function') cur._expandCard();
+    cur = cur.parentElement;
+  }
+}
 
 function scrollToItemBox(itemBox) {
   if (!itemBox) return;
+  expandContainingItems(itemBox);
   itemBox.scrollIntoView({behavior: 'smooth', block: 'start'});
   itemBox.classList.add('nav-flash');
   setTimeout(() => itemBox.classList.remove('nav-flash'), 1200);
 }
 
 function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
-  // Single .subnav container per section, fed by multiple sources.
-  // Each source is a function returning [{itemBox, label, idx?, kind?}].
   const subWrap = el('div', {class: 'subnav'});
   subWrap.dataset.parent = sectionId;
   parentLinkEl.after(subWrap);
@@ -948,10 +1810,14 @@ function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
         }
         const itemId = entry.itemBox.id;
         const label = entry.label || '(unnamed)';
-        const a = el('a', {href: '#' + itemId, onclick: (ev) => {
+        const a = el('a', {href: '#' + itemId, title: label, onclick: (ev) => {
           ev.preventDefault();
           scrollToItemBox(entry.itemBox);
           history.replaceState(null, '', '#' + itemId);
+          if (window.matchMedia('(max-width: 760px)').matches) {
+            $sidenav.classList.add('mobile-collapsed');
+            document.getElementById('navMobileArrow').textContent = '▸ 展开';
+          }
         }});
         if (entry.idx != null) a.append(el('span', {class: 'idx'}, String(entry.idx)));
         a.append(label);
@@ -974,15 +1840,15 @@ function attachSubNav({sectionId, parentLinkEl, sources, changeNotifiers}) {
 
 function renderForm(config) {
   $form.innerHTML = '';
-  // Preserve the filter input + heading; drop only previously-built links.
-  const navFilterEl = $sidenav.querySelector('.nav-filter');
-  $sidenav.innerHTML = '';
-  if (navFilterEl) $sidenav.append(navFilterEl);
-  $sidenav.append(el('h3', {}, 'Sections'));
+  ALL_COLLAPSIBLE_CONTROLLERS.length = 0;
+  EXPOSURE_VALIDATORS.length = 0;
+  const navFilterEl = $navBody.querySelector('.nav-filter');
+  $navBody.innerHTML = '';
+  if (navFilterEl) $navBody.append(navFilterEl);
+  $navBody.append(el('h3', {}, 'Sections'));
   topRenderers = [];
   subNavBuilders = [];
 
-  // Group fields by their declared group (preserving GROUPS order; unknown groups go last).
   const groupOrder = GROUPS.length
     ? GROUPS.map(g => g.key)
     : [...new Set(SCHEMA.map(f => f.group || 'misc'))];
@@ -1013,14 +1879,13 @@ function renderForm(config) {
       ));
       const navSection = el('div', {class: 'nav-section'}, parentLabel);
       if (parentHint) navSection.append(el('small', {}, parentHint));
-      $sidenav.append(navSection);
+      $navBody.append(navSection);
     }
     const sectionId = 'grp-' + slug(k);
-    const section = el('section', {class: 'group-section', id: sectionId},
-      el('h2', {}, meta.label || k),
+    const section = el('section', {class: 'group-section', id: sectionId, 'data-group': k},
+      el('h2', {}, el('span', {class: 'group-dot', 'aria-hidden': 'true'}), meta.label || k),
     );
     if (meta.hint) section.append(el('div', {class: 'group-hint'}, meta.hint));
-    // Track top renderers in this section so sub-nav builders can hook them.
     const sectionRenderers = [];
     for (const field of fields) {
       const r = renderField(field, config[field.key], {topLevel: true});
@@ -1032,29 +1897,28 @@ function renderForm(config) {
     sectionEls.push({id: sectionId, section, label: meta.label || k, hint: meta.hint || ''});
 
     const link = el('a', {href: '#' + sectionId,
-      onclick: (e) => { e.preventDefault();
+      onclick: (e) => {
+        e.preventDefault();
         document.getElementById(sectionId).scrollIntoView({behavior: 'smooth', block: 'start'});
         history.replaceState(null, '', '#' + sectionId);
+        if (window.matchMedia('(max-width: 760px)').matches) {
+          $sidenav.classList.add('mobile-collapsed');
+          document.getElementById('navMobileArrow').textContent = '▸ 展开';
+        }
       }},
       meta.label || k,
     );
     if (meta.hint) link.append(el('small', {}, meta.hint));
     link.dataset.target = sectionId;
     link.dataset.searchText = ((meta.label || k) + ' ' + (meta.hint || '')).toLowerCase();
-    $sidenav.append(link);
+    $navBody.append(link);
 
-    // Build sub-nav for this section. Multiple fields can contribute:
-    //   - object fields with `nav_label` get a single static anchor
-    //   - object_list fields with `nav_label_keys` expand into one
-    //     anchor per item, labelled by the first non-empty key value
-    //   - object_map fields expand into one anchor per map key
     const sources = [];
     const changeNotifiers = [];
     for (const {field, r} of sectionRenderers) {
       if (!r) continue;
       if (field.nav_label && r.node) {
         const label = field.nav_label;
-        // r.node is the .field wrapper; it already has id="field-<key>".
         sources.push(() => [{itemBox: r.node, label, kind: 'static'}]);
         continue;
       }
@@ -1071,7 +1935,6 @@ function renderForm(config) {
         sources.push(() => r._items.map((entry, idx) => {
           let label = '';
           if (joinSep) {
-            // Concatenate every non-empty key value with the given separator.
             const parts = [];
             for (const key of labelKeys) {
               const sub = entry.renderer && entry.renderer.getRenderer
@@ -1105,23 +1968,18 @@ function renderForm(config) {
     }
   }
 
-  // Hook input events to live-refresh sub-nav labels whenever any nav
-  // label field (the primary name input, or an object_map key input)
-  // changes. Cheap enough on a config form.
   $form.addEventListener('input', (e) => {
     const t = e.target;
     if (!t || t.tagName !== 'INPUT') return;
     for (const b of subNavBuilders) {
       try { b.rebuild(); } catch (err) { console.error(err); }
     }
+    refreshAllExposureValidations();
   });
 
-  // Active-section highlighting via IntersectionObserver. Highlights both
-  // the top-level section link and (if scrolled into a specific item) the
-  // matching sub-nav entry.
   if (window._navObserver) window._navObserver.disconnect();
   if (window._navItemObserver) window._navItemObserver.disconnect();
-  const links = $sidenav.querySelectorAll('a[data-target]');
+  const links = $navBody.querySelectorAll('a[data-target]');
   const visible = new Set();
   window._navObserver = new IntersectionObserver((entries) => {
     for (const e of entries) {
@@ -1135,17 +1993,15 @@ function renderForm(config) {
   }, {rootMargin: '-30% 0px -55% 0px', threshold: 0});
   for (const {section} of sectionEls) window._navObserver.observe(section);
 
-  // Sub-nav item highlighting.
   const itemVisible = new Set();
   window._navItemObserver = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (e.isIntersecting) itemVisible.add(e.target.id);
       else itemVisible.delete(e.target.id);
     }
-    const itemLinks = $sidenav.querySelectorAll('a[data-item-target]');
+    const itemLinks = $navBody.querySelectorAll('a[data-item-target]');
     itemLinks.forEach(a => a.classList.toggle('active', itemVisible.has(a.dataset.itemTarget)));
   }, {rootMargin: '-30% 0px -55% 0px', threshold: 0});
-  // Observe currently-known item boxes; new ones get observed on rebuild.
   function observeItemBoxes() {
     for (const {field, r} of topRenderers) {
       if (!r || !r._items) continue;
@@ -1155,13 +2011,11 @@ function renderForm(config) {
     }
   }
   observeItemBoxes();
-  // Re-observe after any list/map mutation.
   for (const b of subNavBuilders) {
     const orig = b.rebuild;
     b.rebuild = function () { orig(); observeItemBoxes(); };
   }
 
-  // Filter wiring.
   const filterInput = document.getElementById('navFilter');
   if (filterInput && !filterInput._wired) {
     filterInput._wired = true;
@@ -1169,16 +2023,18 @@ function renderForm(config) {
   }
   applyNavFilter();
 
-  // Populate autocomplete datalists now that all fields exist.
   refreshModelDatalist();
   refreshSourceDatalist();
+  refreshAllExposureValidations();
 }
 
 function applyNavFilter() {
   const input = document.getElementById('navFilter');
+  const countEl = document.getElementById('navFilterCount');
   const q = (input && input.value || '').trim().toLowerCase();
-  const sectionLinks = $sidenav.querySelectorAll('a[data-target]');
+  const sectionLinks = $navBody.querySelectorAll('a[data-target]');
   let anyVisible = false;
+  let totalMatchedItems = 0;
   sectionLinks.forEach(a => {
     const subWrap = a.nextElementSibling && a.nextElementSibling.classList &&
       a.nextElementSibling.classList.contains('subnav') ? a.nextElementSibling : null;
@@ -1191,17 +2047,16 @@ function applyNavFilter() {
         il.style.display = m ? '' : 'none';
         if (m) matchedItems += 1;
       });
-      // Hide "(empty)" placeholder when filtering.
       const empty = subWrap.querySelector('.empty');
       if (empty) empty.style.display = q ? 'none' : '';
       subWrap.style.display = (matchedSelf || matchedItems) ? '' : 'none';
     }
+    totalMatchedItems += matchedItems;
     const showLink = matchedSelf || matchedItems > 0;
     a.style.display = showLink ? '' : 'none';
     if (showLink) anyVisible = true;
   });
-  // Hide section headings whose links are all filtered out.
-  const headings = $sidenav.querySelectorAll('.nav-section');
+  const headings = $navBody.querySelectorAll('.nav-section');
   headings.forEach(h => {
     let n = h.nextElementSibling;
     let visible = false;
@@ -1211,12 +2066,15 @@ function applyNavFilter() {
     }
     h.style.display = visible ? '' : 'none';
   });
-  // Friendly empty-state.
-  let emptyMsg = $sidenav.querySelector('.nav-empty');
+  if (countEl) {
+    countEl.hidden = !q;
+    if (q) countEl.textContent = anyVisible ? `匹配 ${totalMatchedItems} 个条目` : '无匹配项';
+  }
+  let emptyMsg = $navBody.querySelector('.nav-empty');
   if (!anyVisible && q) {
     if (!emptyMsg) {
       emptyMsg = el('div', {class: 'nav-empty'}, 'No matches');
-      $sidenav.append(emptyMsg);
+      $navBody.append(emptyMsg);
     }
     emptyMsg.style.display = '';
   } else if (emptyMsg) {
@@ -1245,13 +2103,12 @@ async function load() {
     if (!schemaResp.ok) throw new Error('schema: ' + await schemaResp.text());
     if (!cfgResp.ok) throw new Error('config: ' + await cfgResp.text());
     const sch = await schemaResp.json();
-    // Tolerate the legacy bare-array shape just in case.
     if (Array.isArray(sch)) { SCHEMA = sch; GROUPS = []; }
     else { SCHEMA = sch.fields || []; GROUPS = sch.groups || []; }
     const cfg = await cfgResp.json();
     $path.textContent = cfg._path || '(none)';
     delete cfg._path;
-    delete cfg._inactive_ollama_targets;  // legacy field, ignore
+    delete cfg._inactive_ollama_targets;
     $schemaDump.textContent = JSON.stringify({fields: SCHEMA, groups: GROUPS}, null, 2);
     if (RAW_MODE) {
       $raw.value = JSON.stringify(cfg, null, 2);
@@ -1293,15 +2150,21 @@ async function save() {
 
 document.getElementById('save').onclick = save;
 document.getElementById('reload').onclick = load;
+document.getElementById('collapseAll').onclick = () => {
+  for (const c of ALL_COLLAPSIBLE_CONTROLLERS) c.setAllCollapsed(true);
+};
+document.getElementById('expandAll').onclick = () => {
+  for (const c of ALL_COLLAPSIBLE_CONTROLLERS) c.setAllCollapsed(false);
+};
 document.getElementById('rawmode').onclick = () => {
   RAW_MODE = !RAW_MODE;
+  const rawBtn = document.getElementById('rawmode');
+  rawBtn.classList.toggle('active-mode', RAW_MODE);
+  rawBtn.textContent = RAW_MODE ? 'Back to form editor' : 'Toggle raw JSON';
+  document.getElementById('collapseAll').hidden = RAW_MODE;
+  document.getElementById('expandAll').hidden = RAW_MODE;
   $form.hidden = RAW_MODE;
   $raw.hidden = !RAW_MODE;
-  if (RAW_MODE) {
-    $raw.style.minHeight = '60vh';
-    $raw.style.fontFamily = 'ui-monospace, Consolas, monospace';
-    $raw.style.fontSize = '13px';
-  }
   load();
 };
 

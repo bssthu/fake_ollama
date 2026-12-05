@@ -1000,7 +1000,7 @@
     els.fileInput.disabled = Boolean(isDecision && !acceptsUploads);
     els.cameraSection.hidden = !operationSupportsLiveCamera(op);
     els.mediaQueueSection.hidden = !usesMediaQueue;
-    els.uploadLabel.textContent = isVideoAnalysis ? '待分析视频' : (op && op.accepts_videos ? 'Reference images / videos' : '参考图片');
+    els.uploadLabel.textContent = isVideoAnalysis ? '待分析视频' : (op && op.accepts_videos ? '参考图片 / 视频' : '参考图片');
     els.uploadRequirement.textContent = isVideoAnalysis
       ? '文件模式需要 1 个；摄像头模式无需上传'
       : (op && (op.requires_images || op.requires_videos) ? '至少需要 1 个文件' : '可选');
@@ -1013,10 +1013,10 @@
     ));
     els.dropText.textContent = isVideoAnalysis
       ? '拖放或选择本地视频'
-      : (op && op.accepts_videos ? 'Drop or select reference images / videos' : '粘贴、拖放或选择图片');
+      : (op && op.accepts_videos ? '粘贴、拖放或选择参考图片 / 视频' : '粘贴、拖放或选择图片');
     els.dropHint.textContent = isVideoAnalysis
       ? '上传单个视频，或使用下方手机 / PC 摄像头持续分析'
-      : (op && op.accepts_videos ? 'Ref2VA: up to 9 images and 3 videos at 24 FPS; visual references only' : '支持多张参考图；点击这里选择文件');
+      : (op && op.accepts_videos ? 'Ref2VA：最多 9 张参考图与 3 段视频（24 FPS，仅视觉画面参考）' : '支持多张参考图；点击这里选择文件');
     if (isDecision && op.accepts_images) {
       els.dropHint.textContent = op.image_format === 'startlux_images'
         ? '图片按后端声明写入顶层 images 数组，原始 State 保持不变。'
@@ -1041,13 +1041,21 @@
 
     if (!op) {
       const info = selectedModel();
+      const connected = state.loadedCredential !== null || state.models.size > 0;
       const caps = info && info.capabilities ? info.capabilities.join(', ') : '无';
       els.historyModeChip.textContent = '';
       els.historyModeChip.hidden = true;
-      els.emptyHint.textContent = '交互记录只保留在当前页面内。';
-      els.operationHint.textContent = `已声明能力：${caps}。当前没有可执行的已适配操作。`;
-      els.prompt.placeholder = '该模型没有可执行的 Playground 操作';
-      els.send.textContent = '不可执行';
+      if (!connected && !info) {
+        els.emptyHint.textContent = '先在左上角点击“连接并获取功能列表”（如需鉴权请先填入 API key）；交互记录只保留在当前页面内。';
+        els.operationHint.textContent = '连接后自动发现接口可用能力。';
+        els.prompt.placeholder = '连接并选择模型后，在此输入要发送的内容…';
+        els.send.textContent = '执行 →';
+      } else {
+        els.emptyHint.textContent = '交互记录只保留在当前页面内。';
+        els.operationHint.textContent = `已声明能力：${caps}。当前没有可执行的已适配操作。`;
+        els.prompt.placeholder = '该模型没有可执行的 Playground 操作';
+        els.send.textContent = '不可执行';
+      }
     } else {
       const usesHistory = operationUsesHistory(op);
       els.historyModeChip.textContent = usesHistory ? '携带历史' : '单轮请求';
@@ -2163,7 +2171,17 @@
         headers: authHeaders(false),
         cache: 'no-store',
       });
-      if (!response.ok) throw new Error(await responseError(response));
+      if (!response.ok) {
+        const detail = await responseError(response);
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(
+            credential
+              ? `API key 鉴权未通过（HTTP ${response.status}）：请核对接口 access token 是否正确。（${detail}）`
+              : `当前服务需要鉴权（HTTP ${response.status}）：请在左上角填写接口 API key 后再点击“连接并获取功能列表”。（${detail}）`
+          );
+        }
+        throw new Error(detail);
+      }
       const data = await response.json();
       if (credential !== els.apiKey.value.trim()) return;
       if (data.schema_version !== DISCOVERY_SCHEMA_VERSION) {
@@ -2204,10 +2222,12 @@
       if (data.ocr_error) showError(data.ocr_error);
     } catch (error) {
       state.models.clear();
+      $('function').replaceChildren(new Option('先连接并获取功能列表', ''));
+      $('function').disabled = true;
       els.model.replaceChildren(new Option('模型加载失败', ''));
       setConnection('连接失败', 'error');
-      showError(error instanceof Error ? error.message : String(error));
       syncModel();
+      showError(error instanceof Error ? error.message : String(error));
     } finally {
       els.loadModels.disabled = false;
     }
