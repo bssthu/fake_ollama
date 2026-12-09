@@ -292,6 +292,8 @@ python -m fake_ollama --config ./config.json --admin-host 127.0.0.1 --admin-port
 
 Mage-VL 的安装、路径、请求大小限制及自动停机鉴权见[伴生服务说明](services/mage_vl/README.md)。将 [Windows 本地配置示例](config/examples/config.windows-local.json) 中相关 target、profile 和 exposure 合并进自己的配置，替换路径和凭据；最小 `config.json.example` 不包含本地模型服务。
 
+Qwen4-35B-A3B 可以通过 Strata 在 Windows NVIDIA 显卡上运行。网关模型 ID 为 `qwen4-35b-a3b`，首次推理时启动 Strata，支持 OpenAI Chat Completions、Anthropic Messages 和 Playground。模型目录布局与配置见 [Qwen4 Strata 接入说明](services/qwen4_strata/README.md)。
+
 `decision_targets` 使用独立的 `/v1/systemone` 或 `/v1/decisions` 协议，不能通过聊天端点调用。配置、原生运行时能力和生命周期边界见[决策模型说明](docs/decisions.md)；[StartLux Windows 示例](docs/decision-startlux-windows.md)和 [Laya 伴生服务](services/laya/README.md)分别说明其部署方式。
 
 #### llama_cpp_targets

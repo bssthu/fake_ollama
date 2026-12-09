@@ -1,0 +1,21 @@
+{
+  "model_name": "qwen4-35b-a3b-balanced",
+  "arch": "qwen4exp_q4_lite",
+  "backend": "cuda",
+  "exe": "component:strata-q4-lite/strata-q4-lite",
+  "tokenizer": "pack/tokenizer",
+  "args": [
+    "--model", "Qwen4-35B-A3B-Balanced.strata",
+    "--ple-gguf", "Qwen4-35B-A3B-PLE-Q8_0.gguf",
+    "--vision", "Qwen4-35B-A3B-Vision.strata",
+    "--max-ctx", "32768",
+    "--kv", "int8",
+    "--vram-reserve", "4608"
+  ],
+  "qwen4_mtp": "Qwen4-35B-A3B-MTP.strata",
+  "qwen4_mtp_mode": "auto",
+  "parallel": 1,
+  "host": "127.0.0.1",
+  "port": 21494,
+  "open_browser": false
+}

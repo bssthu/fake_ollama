@@ -1,0 +1,31 @@
+{
+  "generic_openai_targets": [
+    {
+      "name": "qwen4-strata",
+      "base_url": "http://127.0.0.1:21494",
+      "models": [
+        {"name": "qwen4-35b-a3b", "upstream_id": "qwen4-35b-a3b-balanced"}
+      ],
+      "cwd": "J:/Projects/LLM_Models/Qwen/Qwen4-35B-A3B-Strata",
+      "start_command": "set \"STRATA_COMPONENTS_DIR=%CD%\\runtime\\components\" && set \"STRATA_DATA_DIR=%CD%\\state\" && runtime\\bin\\strata.cmd serve --config strata-run.json --offline",
+      "auto_start": true,
+      "health_path": "/health",
+      "startup_timeout_seconds": 600,
+      "idle_timeout_seconds": 300,
+      "max_concurrent_requests": 1,
+      "request_read_timeout_seconds": 0
+    }
+  ],
+  "model_profiles": [
+    {
+      "model": "qwen4-35b-a3b",
+      "capabilities": ["completion", "tools", "vision"],
+      "context_length": 32768,
+      "estimated_vram_gb": 20,
+      "estimated_memory_gb": 32
+    }
+  ],
+  "exposed_models": [
+    {"model": "qwen4-35b-a3b", "target": "qwen4-strata", "alias": "qwen4-35b-a3b"}
+  ]
+}
