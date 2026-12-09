@@ -960,11 +960,11 @@ class LlamaCppTarget(BaseModel):
             argv += ["--alias", self.upstream_id]
         if self.auth_token:
             argv += ["--api-key", self.auth_token]
-        if self.extra_args:
-            extra = self.extra_args.strip()
-            if extra:
-                argv += shlex.split(extra, posix=(os.name != "nt"))
+        argv.extend(self.extra_argv())
         return argv
+
+    def extra_argv(self) -> List[str]:
+        return shlex.split(self.extra_args or "", posix=(os.name != "nt"))
 
     def effective_env(
         self, base_env: Optional[Dict[str, str]] = None

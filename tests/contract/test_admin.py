@@ -36,6 +36,12 @@ def _admin_client(settings: Settings) -> TestClient:
     return TestClient(app, base_url="http://127.0.0.1:21433", client=("127.0.0.1", 50000), headers={"X-Management-Token": management_session_token(app)})
 
 
+def test_private_admin_rejects_probe_before_reading_credentials(admin_settings, monkeypatch):
+    monkeypatch.setenv('FAKE_OLLAMA_PRIVACY_MODE', '1')
+    with _admin_client(admin_settings) as client:
+        assert client.post('/admin/probe-models', content=b'').status_code == 409
+
+
 @pytest.mark.parametrize("confirmed", [False, True])
 def test_recover_runtime_reports_confirmed_state_only(admin_settings, confirmed):
     class PendingRuntime:

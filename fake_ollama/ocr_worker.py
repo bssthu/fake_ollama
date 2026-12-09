@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 from .privacy import privacy_mode_enabled
+from .private_transport import PrivateModelTransport, UnownedModelConnection
 
 import httpx
 from PIL import Image
@@ -94,7 +95,9 @@ class Runtime:
         started = time.perf_counter()
         process = await create_managed_subprocess_exec(command, stderr=config.get('engine_log', 'logs/ocr-engine.err.log'))
         try:
-            async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{port}', timeout=300, trust_env=False) as client:
+            transport = PrivateModelTransport(lambda: process) if privacy_mode_enabled() else None
+            async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{port}', timeout=300,
+                                         trust_env=False, transport=transport) as client:
                 for _ in range(480):
                     if process.returncode is not None:
                         raise RuntimeError(f'llama-server exited ({process.returncode}); see logs/ocr-engine.err.log')
@@ -102,6 +105,8 @@ class Runtime:
                         response = await client.get('/health', timeout=1)
                         if response.status_code == 200:
                             break
+                    except UnownedModelConnection:
+                        raise
                     except httpx.HTTPError:
                         pass
                     await asyncio.sleep(0.25)

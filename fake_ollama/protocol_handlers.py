@@ -14,6 +14,7 @@ from .llama_cpp_client import LlamaCppClient
 from .generic_openai_client import GenericOpenAIClient
 from .ollama_client import OllamaClient
 from .openai_client import OpenAIClient
+from .privacy import require_inline_chat_media
 from .stream_state import AnthropicStreamState, checked_openai_lines
 from .protocol_controls import include_usage_requested
 from .protocol_usage import token_count
@@ -332,12 +333,7 @@ async def _handle_openai_chat(request: Request) -> Any:
     anthropic_backend = backend if backend.protocol == "anthropic" else None
 
     if target is not None:
-        oc: OllamaClient = app.state.ollama_clients.get(target.name)
-        if oc is None:
-            raise HTTPException(
-                status_code=503,
-                detail=f"ollama_target '{target.name}' is not initialised",
-            )
+        oc: OllamaClient = _backend_client(app, backend)
         anthropic_payload = openai_chat_to_anthropic(
             payload,
             upstream_model=openai_model,
@@ -407,13 +403,9 @@ async def _handle_openai_chat(request: Request) -> Any:
         return StreamingResponse(body_local(), media_type="text/event-stream")
 
     if llama_target is not None:
-        lc: LlamaCppClient = app.state.llama_cpp_clients.get(llama_target.name)
-        if lc is None:
-            raise HTTPException(
-                status_code=503,
-                detail=f"llama_cpp_target '{llama_target.name}' is not initialised",
-            )
+        lc: LlamaCppClient = _backend_client(app, backend)
         llama_payload = dict(payload)
+        require_inline_chat_media(llama_payload)
         llama_payload["model"] = llama_target.resolve_model(real_model)
         stream = bool(payload.get("stream", False))
         llama_payload["stream"] = stream
@@ -459,17 +451,7 @@ async def _handle_openai_chat(request: Request) -> Any:
         return StreamingResponse(body_llama_openai(), media_type="text/event-stream")
 
     if generic_openai_target is not None:
-        loc: GenericOpenAIClient = app.state.generic_openai_clients.get(
-            generic_openai_target.name
-        )
-        if loc is None:
-            raise HTTPException(
-                status_code=503,
-                detail=(
-                    f"generic_openai_target '{generic_openai_target.name}' is not "
-                    "initialised"
-                ),
-            )
+        loc: GenericOpenAIClient = _backend_client(app, backend)
         forward_payload = dict(payload)
         forward_payload["model"] = generic_openai_target.resolve_model(real_model)
         stream = bool(payload.get("stream", False))
@@ -705,12 +687,7 @@ async def _handle_anthropic_messages(request: Request) -> Any:
     anthropic_backend = backend if backend.protocol == "anthropic" else None
 
     if target is not None:
-        oc: OllamaClient = app.state.ollama_clients.get(target.name)
-        if oc is None:
-            raise HTTPException(
-                status_code=503,
-                detail=f"ollama_target '{target.name}' is not initialised",
-            )
+        oc: OllamaClient = _backend_client(app, backend)
         ollama_payload = anthropic_to_ollama_chat_payload(
             payload,
             target_model=target.resolve_model(real_model),
@@ -769,12 +746,7 @@ async def _handle_anthropic_messages(request: Request) -> Any:
         return StreamingResponse(body(), media_type="text/event-stream")
 
     if llama_target is not None:
-        lc: LlamaCppClient = app.state.llama_cpp_clients.get(llama_target.name)
-        if lc is None:
-            raise HTTPException(
-                status_code=503,
-                detail=f"llama_cpp_target '{llama_target.name}' is not initialised",
-            )
+        lc: LlamaCppClient = _backend_client(app, backend)
         llama_payload = anthropic_to_openai_chat_payload(
             payload,
             target_model=llama_target.resolve_model(real_model),
@@ -782,6 +754,7 @@ async def _handle_anthropic_messages(request: Request) -> Any:
             single_system_message=True,
         )
         _apply_llama_cpp_thinking_config(settings, anth_model, payload, llama_payload)
+        require_inline_chat_media(llama_payload)
         profile = settings.profile_for(anth_model)
         estimated_vram_gb = profile.estimated_vram_gb
         estimated_memory_gb = profile.estimated_memory_gb
@@ -839,17 +812,7 @@ async def _handle_anthropic_messages(request: Request) -> Any:
         return StreamingResponse(body_llama_anthropic(), media_type="text/event-stream")
 
     if generic_openai_target is not None:
-        loc: GenericOpenAIClient = app.state.generic_openai_clients.get(
-            generic_openai_target.name
-        )
-        if loc is None:
-            raise HTTPException(
-                status_code=503,
-                detail=(
-                    f"generic_openai_target '{generic_openai_target.name}' is not "
-                    "initialised"
-                ),
-            )
+        loc: GenericOpenAIClient = _backend_client(app, backend)
         local_payload = anthropic_to_openai_chat_payload(
             payload,
             target_model=generic_openai_target.resolve_model(real_model),

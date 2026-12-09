@@ -32,6 +32,7 @@ from .process_utils import (
     terminate_process_tree,
 )
 from .privacy import privacy_mode_enabled
+from .private_transport import PrivateModelTransport, UnownedModelConnection
 from .request_data_log import (
     body_from_bytes,
     body_from_json,
@@ -190,9 +191,9 @@ class LlamaCppClient:
                     else float(request_read_timeout_seconds)
                 )
                 httpx_timeout = httpx.Timeout(timeout, read=read_t)
-            self._client = httpx.AsyncClient(
-                timeout=httpx_timeout, trust_env=trust_env
-            )
+            private = privacy_mode_enabled()
+            self._client = httpx.AsyncClient(timeout=httpx_timeout, trust_env=trust_env and not private,
+                transport=PrivateModelTransport(lambda: self._process) if private else None)
             self._owns_client = True
         # Local concurrency gate: when the upstream llama.cpp server only has
         # a small number of decoding slots (typically ``--parallel N``), we
@@ -599,6 +600,8 @@ class LlamaCppClient:
                 timeout=min(5.0, self._timeout),
             )
             return 200 <= resp.status_code < 300
+        except UnownedModelConnection:
+            raise
         except httpx.HTTPError:
             return False
 
@@ -606,6 +609,8 @@ class LlamaCppClient:
         self, model: str = "", estimated_vram_gb: Optional[float] = None,
         estimated_memory_gb: Optional[float] = None,
     ) -> bool:
+        if privacy_mode_enabled() and not (self._auto_start and self._start_argv and not self._start_command):
+            raise UnownedModelConnection('隐私模式需要可直接启动的本机模型进程')
         healthy = await self._healthy()
         if not healthy:
             self._clear_all_vram_state()
@@ -614,8 +619,7 @@ class LlamaCppClient:
         await self._ensure_memory(model, estimated_memory_gb)
         if healthy:
             self._last_start_failure = None
-            if privacy_mode_enabled() and not self._started_by_us:
-                raise httpx.ConnectError('隐私模式禁止复用不属于本服务的现有模型进程')
+            self._check_private_process()
             return True
         if self._shutdown_requested:
             raise httpx.ConnectError(
@@ -628,8 +632,7 @@ class LlamaCppClient:
         async with self._start_lock:
             if await self._healthy():
                 self._last_start_failure = None
-                if privacy_mode_enabled() and not self._started_by_us:
-                    raise httpx.ConnectError('隐私模式禁止复用不属于本服务的现有模型进程')
+                self._check_private_process()
                 return True
             if self._shutdown_requested:
                 raise httpx.ConnectError(
@@ -644,6 +647,11 @@ class LlamaCppClient:
                 if isinstance(exc, OSError):
                     raise httpx.ConnectError(f"Could not launch {self.target_id}: {exc}") from exc
                 raise
+
+    def _check_private_process(self):
+        if privacy_mode_enabled() and (not self._started_by_us or self._process is None
+                                       or self._process.returncode is not None):
+            raise UnownedModelConnection('隐私模式禁止复用不属于本服务的现有模型进程')
 
     async def _start_and_wait(self) -> bool:
         await runtime_ownership.discard_finished_process(self, inspect=process_tree_running, terminate=terminate_process_tree)
@@ -682,6 +690,7 @@ class LlamaCppClient:
         deadline = time.monotonic() + self._startup_timeout
         while time.monotonic() < deadline:
             if await self._healthy():
+                self._check_private_process()
                 self._last_start_failure = None
                 logger.info("llama.cpp target ready at %s", self._base)
                 return True

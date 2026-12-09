@@ -13,7 +13,7 @@ from . import routing, playground_support
 
 from .config import Settings
 from .security import is_loopback_host
-from .privacy import privacy_status, privacy_mode_enabled, backend_privacy_reason
+from .privacy import privacy_status, privacy_mode_enabled, backend_privacy_reason, require_standard_mode
 
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -83,20 +83,20 @@ def register_playground_routes(app: FastAPI) -> None:
             )
             for name in routing._public_model_ids(iface)
         ]
+        if privacy_mode_enabled():
+            for entry in models:
+                exposure = iface.exposure_for_public_id(entry['id']) if iface else None
+                backend = settings.backend_by_name(exposure.target) if exposure else None
+                reason = backend_privacy_reason(backend.source if backend else None)
+                entry['privacy_supported'] = reason is None
+                if reason:
+                    for operation in entry.get('operations', []):
+                        operation.update(configured=False, unavailable_reason=reason)
         models.extend(
             playground_support._playground_context_ir_entry(settings, iface, profile)
             for profile in settings.h3_context_ir_profiles
             if profile.enabled and profile.playground_visible
         )
-        if privacy_mode_enabled():
-            for entry in models:
-                exposure = iface.exposure_for_public_id(entry['id']) if iface else None
-                source = settings.source_by_name(exposure.target) if exposure else None
-                reason = backend_privacy_reason(source)
-                entry['privacy_supported'] = reason is None
-                if reason:
-                    for operation in entry.get('operations', []):
-                        operation.update(configured=False, unavailable_reason=reason)
         from .ocr_playground import ocr_catalog, playground_entries
         ocr, ocr_error = None, None
         if settings.playground_ocr_config:
@@ -125,6 +125,7 @@ def register_playground_routes(app: FastAPI) -> None:
     @app.post("/playground/api/external-models", include_in_schema=False)
     async def playground_external_models(request: Request) -> JSONResponse:
         settings, _iface = routing._model_interface_for_request(request)
+        require_standard_mode('隐私模式禁止探测外部模型')
         try:
             payload = await request.json()
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:

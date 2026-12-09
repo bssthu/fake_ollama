@@ -13,7 +13,7 @@ from fastapi.responses import RedirectResponse
 from .ocr_pipeline import OCRRequest
 from .process_utils import create_managed_subprocess_exec, terminate_process_tree
 from .ocr_resident import ResidentOCR
-from .privacy import privacy_mode_enabled, privacy_status
+from .privacy import privacy_mode_enabled, privacy_status, private_args_allowed
 
 def read_config(settings):
     if not settings.playground_ocr_config:
@@ -41,10 +41,10 @@ def ocr_catalog(settings):
 def private_engine_reason(spec):
     if spec.get('kind') not in ('llama', 'rapidocr'):
         return 'OCR 引擎尚未验证无落盘支持'
-    allowed = {'--spec-type', '--model-draft', '--spec-draft-model', '--mmproj-draft', '--spec-draft-n-max', '--spec-draft-n-min',
-               '--flash-attn', '-fa', '--no-warmup', '--no-mmap', '--jinja', '--log-disable'}
-    if any(str(arg).startswith('-') and str(arg).split('=', 1)[0] not in allowed
-           for arg in spec.get('extra_args', []) if not str(arg).lstrip('-').isdigit()):
+    options = {'--spec-type', '--model-draft', '--spec-draft-model', '--mmproj-draft',
+               '--spec-draft-n-max', '--spec-draft-n-min', '--flash-attn', '-fa'}
+    if not private_args_allowed(spec.get('extra_args', []),
+                                {'--no-warmup', '--no-mmap', '--jinja', '--log-disable'}, options):
         return 'OCR 自定义参数尚未通过隐私校验'
     return None
 

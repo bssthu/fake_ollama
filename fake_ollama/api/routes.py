@@ -7,6 +7,11 @@ from typing import Any, Dict
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from ..privacy import require_standard_mode
+
+
+def _require_media_generation():
+    require_standard_mode('隐私模式禁止需要磁盘处理的媒体生成')
 
 def register_routes(app: FastAPI) -> None:
     from .. import routing, protocol_handlers, media_handlers, model_catalog
@@ -181,18 +186,22 @@ def register_routes(app: FastAPI) -> None:
 
     @app.post("/v1/images/generations")
     async def openai_image_generations(request: Request) -> Any:
+        _require_media_generation()
         return await media_handlers._handle_openai_image_generation(request)
 
     @app.post("/v1/images/edits")
     async def openai_image_edits(request: Request) -> Any:
+        _require_media_generation()
         return await media_handlers._handle_openai_image_edit(request)
 
     @app.post("/v1/videos/generations")
     async def openai_video_generations(request: Request) -> Any:
+        _require_media_generation()
         return await media_handlers._handle_openai_video_generation(request)
 
     @app.post("/v1/music/generations")
     async def generate_music(request: Request) -> Any:
+        _require_media_generation()
         from ..music import handle_music
         return await handle_music(request)
 

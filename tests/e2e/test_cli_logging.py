@@ -21,6 +21,52 @@ pytest.importorskip("uvicorn")
 pytestmark = pytest.mark.e2e
 
 
+async def test_private_http_connections_verify_the_live_model_before_sending(tmp_path, monkeypatch):
+    import httpx
+    from fake_ollama.private_transport import PrivateModelTransport, UnownedModelConnection
+    from fake_ollama.process_utils import create_managed_subprocess_exec, terminate_process_tree
+
+    # Only the synthetic listener writes its ephemeral port. No model weights needed.
+    script = (
+        "from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler\n"
+        "from pathlib import Path\n"
+        "server = ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler)\n"
+        "Path('port').write_text(str(server.server_port))\n"
+        "server.serve_forever()\n"
+    )
+    monkeypatch.setenv('FAKE_OLLAMA_PRIVACY_MODE', '1')
+    process = await create_managed_subprocess_exec([sys.executable, '-c', script], cwd=str(tmp_path))
+    try:
+        for _ in range(200):
+            if (tmp_path / 'port').exists() and (port := (tmp_path / 'port').read_text()):
+                break
+            await asyncio.sleep(.025)
+        else:
+            pytest.fail('owned HTTP listener did not start')
+        owner = process
+        async with httpx.AsyncClient(transport=PrivateModelTransport(lambda: owner)) as client:
+            url = 'http://127.0.0.1:' + port + '/port'
+            response = await client.get(url)
+            assert response.text == port
+            received = asyncio.get_running_loop().create_future()
+
+            async def other_listener(reader, writer):
+                received.set_result(await reader.read())
+                writer.close()
+                await writer.wait_closed()
+
+            async with await asyncio.start_server(other_listener, '127.0.0.1', 0) as other:
+                other_port = other.sockets[0].getsockname()[1]
+                with pytest.raises(UnownedModelConnection):
+                    await client.post(f'http://127.0.0.1:{other_port}/', content=b'sample')
+                assert await asyncio.wait_for(received, 2) == b''
+            owner = None
+            with pytest.raises(UnownedModelConnection):
+                await client.get(url)
+    finally:
+        assert await terminate_process_tree(process)
+
+
 def test_cli_logging_writes_default_style_log_file(tmp_path):
     log_file = tmp_path / "logs" / "fake_ollama.log"
     script = (

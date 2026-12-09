@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Request
 from .config import ComfyUITarget, DecisionTarget, GenericOpenAITarget, H3ContextIRProfile, H3ContextIRProvider, Settings, outbound_cycle_headers
 from .media_operations import describe_comfyui_operation
 from .comfyui_presets import music_preset
+from .privacy import backend_privacy_reason, privacy_mode_enabled
 from .routing import (
     _listener_name,
     _profile_for_public_id,
@@ -644,6 +645,16 @@ def _playground_context_ir_entry(
     external_choice = _external_context_ir_provider_choice(profile)
     if external_choice is not None:
         provider_choices.append(external_choice)
+    private = privacy_mode_enabled()
+    if private:
+        auto_choice = provider_choices[0]
+        provider_choices = [choice for choice in provider_choices[1:]
+                            if (backend := settings.backend_by_name(choice.get('target'))) is not None
+                            and backend_privacy_reason(backend.source) is None
+                            and choice['selection_kind'] != 'external']
+        available = {choice['value'] for choice in provider_choices}
+        if {default_provider.name, profile.default_multimodal_provider or default_provider.name} <= available:
+            provider_choices.insert(0, auto_choice)
     operation = {
         "id": "h3_context_ir",
         "endpoint": "/v1/videos/context-ir",
@@ -665,7 +676,7 @@ def _playground_context_ir_entry(
                 "name": "provider",
                 "label": "Planner provider",
                 "type": "select",
-                "default": "auto",
+                "default": provider_choices[0]['value'] if provider_choices else None,
                 "choices": provider_choices,
                 "description": (
                     "Auto uses the text default without images and the multimodal "
@@ -694,13 +705,16 @@ def _playground_context_ir_entry(
             },
         ],
     }
-    if profile.allow_external_api:
+    if private and not provider_choices:
+        operation.update(configured=False, unavailable_reason='没有可用于隐私模式的本机规划模型')
+    if profile.allow_external_api and not private:
         operation["external_planner_api"] = {
             "models_endpoint": "/playground/api/external-models",
             "protocols": list(_EXTERNAL_PLANNER_PROTOCOLS),
         }
     return {
         "id": profile.public_model_id,
+        **({'privacy_supported': bool(provider_choices)} if private else {}),
         "context_length": model_profile.context_length,
         "max_output_tokens": profile.max_output_tokens,
         "estimated_vram_gb": model_profile.estimated_vram_gb,

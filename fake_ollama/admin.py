@@ -1304,6 +1304,8 @@ def register_admin_routes(app: FastAPI) -> None:
 
     @router.post("/admin/probe-models", include_in_schema=False)
     async def admin_probe_models(request: Request) -> JSONResponse:
+        from .privacy import require_standard_mode
+        require_standard_mode('隐私模式禁止向未经校验的后端发送探测请求')
         try:
             body = await request.json()
         except json.JSONDecodeError as exc:

@@ -6,32 +6,48 @@ import json
 import math
 import base64
 import secrets
+from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional, Tuple
 from fastapi import HTTPException, Request
+from starlette.formparsers import MultiPartException, MultiPartParser
 from .config import H3ContextIRProfile, Settings, estimate_tokens_from_anthropic_payload
 from .media_operations import describe_comfyui_operation
+from .privacy import privacy_mode_enabled
+
+
+@asynccontextmanager
+async def _image_form(request):
+    if not privacy_mode_enabled():
+        # The video handler also reads this request's cached form.
+        yield await request.form()
+        return
+    parser = MultiPartParser(request.headers, request.stream())
+    # RequestBodyLimitMiddleware bounds the entire stream, including chunked uploads.
+    parser.spool_max_size = 0
+    try:
+        form = await parser.parse()
+    except MultiPartException as exc:
+        raise HTTPException(400, exc.message) from exc
+    try:
+        yield form
+    finally:
+        await form.close()
 
 async def _image_payload_from_request(
     request: Request,
 ) -> tuple[Dict[str, Any], List[Tuple[bytes, str]]]:
     ctype = (request.headers.get("content-type") or "").lower()
     if ctype.startswith("multipart/form-data"):
-        form = await request.form()
         payload: Dict[str, Any] = {}
         image_inputs: List[Tuple[bytes, str]] = []
-        for key, value in form.multi_items():
-            if hasattr(value, "read") and hasattr(value, "filename"):
-                upload = value
-                # OpenAI's images/edits multipart convention sends the input
-                # image as "image"; with multiple reference images (and what
-                # the AI SDK's OpenAICompatibleImageModel emits) it is "image[]"
-                # / "image[0]". Preserve all of them in request order so
-                # multi-reference ComfyUI graphs can bind image_1/image_2/...
-                if key == "image" or key.startswith("image["):
-                    filename = getattr(upload, "filename", None) or "input.png"
-                    image_inputs.append((await upload.read(), filename))
-                continue
-            payload[key] = value
+        async with _image_form(request) as form:
+            for key, value in form.multi_items():
+                if hasattr(value, "read") and hasattr(value, "filename"):
+                    # Preserve the order of image, image[] and image[n] parts.
+                    if key == "image" or key.startswith("image["):
+                        image_inputs.append((await value.read(), value.filename or "input.png"))
+                    continue
+                payload[key] = value
         return payload, image_inputs
 
     try:
