@@ -18,6 +18,8 @@
 
 将 [config.windows.json](config.windows.json) 的 target 和 profile 合并到网关配置中，把 `cwd` 设为模型目录。将其 `exposed_models` 条目追加到要使用的 `api_interfaces` 接口。运行中的网关通过 Admin 的 **Save & Reload** 应用配置。
 
+使用此 Windows 配置启动网关时，`--privacy-mode` 支持 Cherry Studio 的 OpenAI 兼容聊天、流式回复和工具调用。模型 ID 与普通模式相同，首个请求需要等待权重加载。隐私启动使用随网关发布的文本配置、部署目录内的 Control 0.1.78 和 CUDA q4-lite 0.1.77。网关验证回环连接的进程归属，Control 通过管道与引擎交换会话数据。当前 Strata 视觉引擎使用图片临时文件，因此隐私模式下带图请求返回 HTTP 409。
+
 OpenAI 和 Anthropic 客户端均使用模型 ID `qwen4-35b-a3b`，分别调用 `/v1/chat/completions` 和 `/v1/messages`。Playground 使用同一接口的访问密钥。下面的 PowerShell 示例从环境变量 `FAKE_OLLAMA_API_TOKEN` 读取已有 API 密钥。
 
 ```powershell

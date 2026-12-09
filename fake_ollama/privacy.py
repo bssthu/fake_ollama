@@ -43,6 +43,10 @@ def worker_environment(overrides=None) -> dict:
 
 def backend_privacy_reason(source) -> str | None:
     """Fail closed for external/custom runtimes with unverified persistence."""
+    from .config import GenericOpenAITarget
+    from .strata_private import launch_argv
+    if isinstance(source, GenericOpenAITarget) and launch_argv(source) is not None:
+        return None
     if type(source).__name__ != 'LlamaCppTarget':
         return '此后端的内容保存行为尚不可由本服务控制，隐私模式下不可用'
     if (not source.auto_start or source.start_command or not source.binary_path or not source.model_path

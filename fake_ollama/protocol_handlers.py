@@ -14,7 +14,8 @@ from .llama_cpp_client import LlamaCppClient
 from .generic_openai_client import GenericOpenAIClient
 from .ollama_client import OllamaClient
 from .openai_client import OpenAIClient
-from .privacy import require_inline_chat_media
+from .privacy import privacy_mode_enabled, require_inline_chat_media
+from .strata_private import require_text_chat
 from .stream_state import AnthropicStreamState, checked_openai_lines
 from .protocol_controls import include_usage_requested
 from .protocol_usage import token_count
@@ -453,6 +454,8 @@ async def _handle_openai_chat(request: Request) -> Any:
     if generic_openai_target is not None:
         loc: GenericOpenAIClient = _backend_client(app, backend)
         forward_payload = dict(payload)
+        if privacy_mode_enabled():
+            require_text_chat(forward_payload)
         forward_payload["model"] = generic_openai_target.resolve_model(real_model)
         stream = bool(payload.get("stream", False))
         forward_payload["stream"] = stream
@@ -818,6 +821,8 @@ async def _handle_anthropic_messages(request: Request) -> Any:
             target_model=generic_openai_target.resolve_model(real_model),
             default_max_tokens=settings.default_max_tokens,
         )
+        if privacy_mode_enabled():
+            require_text_chat(local_payload)
         profile = settings.profile_for(anth_model)
         estimated_vram_gb = profile.estimated_vram_gb
         estimated_memory_gb = profile.estimated_memory_gb

@@ -34,7 +34,7 @@ build-backend = "setuptools.build_meta"
 include = ["fake_ollama*"]
 
 [tool.setuptools.package-data]
-fake_ollama = ["workflows/*.json", "static/*"]
+fake_ollama = ["workflows/*.json", "static/*", "strata_private.json"]
 
 [tool.pytest.ini_options]
 addopts = '-m "not integration and not e2e and not gpu"'

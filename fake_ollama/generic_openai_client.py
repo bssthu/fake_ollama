@@ -8,12 +8,14 @@ health checks, queueing, and resource coordination.
 from __future__ import annotations
 
 import re
+import secrets
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
 from .llama_cpp_client import LlamaCppClient
 from .privacy import privacy_mode_enabled
+from .strata_private import launch_argv
 
 
 class GenericOpenAIClient(LlamaCppClient):
@@ -27,7 +29,12 @@ class GenericOpenAIClient(LlamaCppClient):
     # Some adapters load weights on the first inference after /health succeeds.
     _health_confirms_model = False
 
-    def __init__(self, *args, target_name: str = "generic_openai", **kwargs) -> None:
+    def __init__(self, *args, target_name: str = "generic_openai", private_strata_argv=None, **kwargs) -> None:
+        self.configured_auth_token = kwargs.get("auth_token", "")
+        if private_strata_argv is not None:
+            key = secrets.token_urlsafe(32)
+            kwargs.update(start_argv=private_strata_argv, start_command=None, auth_token=key,
+                          launch_env={"FAKE_OLLAMA_STRATA_KEY": key})
         super().__init__(
             *args,
             target_name=target_name,
@@ -35,6 +42,10 @@ class GenericOpenAIClient(LlamaCppClient):
             target_log_label="generic OpenAI",
             **kwargs,
         )
+
+    @staticmethod
+    def private_argv(target):
+        return launch_argv(target) if privacy_mode_enabled() else None
 
     def _stderr_log_path(self) -> Optional[Path]:
         if privacy_mode_enabled():

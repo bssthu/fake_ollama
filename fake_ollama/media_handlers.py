@@ -14,7 +14,9 @@ from .anthropic_client import AnthropicClient
 from .comfyui_client import ComfyUIClient
 from .comfyui_presets import music_preset, resolve_workflows
 from .h3_media import video_media_from_request
-from .config import H3ContextIRProfile, H3ContextIRProvider, LlamaCppTarget, Settings
+from .config import H3ContextIRProfile, H3ContextIRProvider, GenericOpenAITarget, LlamaCppTarget, Settings
+from .privacy import privacy_mode_enabled
+from .strata_private import require_text_chat
 from .h3_context_ir import SYSTEM_PROMPT as H3_CONTEXT_IR_SYSTEM_PROMPT, build_planning_request, build_repair_request, fallback_plan, is_structured_base_prompt, parse_and_validate_plan, render_base_prompt, resolve_base_mode
 from .openai_client import OpenAIClient
 from .playground_support import (
@@ -432,7 +434,6 @@ async def _invoke_context_ir_provider(
     external_connection: Optional[ExternalPlannerConnection] = None,
 ) -> Tuple[str, Dict[str, Any]]:
     if provider.name == "external":
-        from .privacy import privacy_mode_enabled
         if privacy_mode_enabled():
             raise HTTPException(409, '隐私模式禁止向无法确认保存行为的外部规划器发送内容')
         if external_connection is None:
@@ -540,6 +541,8 @@ async def _invoke_context_ir_provider(
         if provider.json_mode:
             payload["response_format"] = {"type": "json_object"}
         if backend.kind == "local":
+            if privacy_mode_enabled() and isinstance(backend.source, GenericOpenAITarget):
+                require_text_chat(payload)
             if isinstance(backend.source, LlamaCppTarget):
                 _apply_llama_cpp_thinking_config(
                     settings,

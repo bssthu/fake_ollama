@@ -5,12 +5,15 @@ from __future__ import annotations
 import json
 import asyncio
 import time
+from dataclasses import replace
 from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.requests import ClientDisconnect
 from .config import FORWARDED_BY_HEADER, INSTANCE_ID, GenericOpenAITarget, Settings, parse_forwarded_chain, reset_inbound_forwarded_chain, set_inbound_forwarded_chain
 from .openai_client import OpenAIClient
+from .privacy import privacy_mode_enabled
+from .strata_private import launch_argv as private_strata_argv
 from .thinking_cache import bind_scope as bind_thinking_scope
 from .security import is_loopback_host, require_management_access, playground_anonymous_allowed, require_anonymous_model_access
 from .dashboard import RequestMetrics
@@ -269,7 +272,12 @@ def _backend_client(app: FastAPI, backend) -> Any:  # type: ignore[no-untyped-de
 def _profile_for_public_id(settings: Settings, iface: Any, public_id: str) -> Any:
     entry = iface.exposure_for_public_id(public_id) if iface is not None else None
     if entry is not None:
-        return settings.profile_for(f"{entry.model}@{entry.target}")
+        profile = settings.profile_for(f"{entry.model}@{entry.target}")
+        if privacy_mode_enabled() and "vision" in profile.capabilities:
+            source = settings.source_by_name(entry.target)
+            if isinstance(source, GenericOpenAITarget) and private_strata_argv(source):
+                return replace(profile, capabilities=[c for c in profile.capabilities if c != "vision"])
+        return profile
     return settings.profile_for(public_id)
 
 

@@ -64,6 +64,8 @@ OpenAI 和 Anthropic 聊天接口共用同一套后端检查，流式请求也�
 
 图片、视频和音乐生成在解析上传表单前返回 409。使用受支持本机模型的 H3 Context-IR 规划仍可上传参考图，上传在内存中解析，沿用服务的请求大小限制。
 
+使用项目提供的 Windows Strata 部署时，`qwen4-35b-a3b` 也支持隐私模式下的文本和工具对话。Cherry Studio 可沿用普通模式的 OpenAI 兼容地址和模型 ID。此版本 Strata 的视觉处理需要图片临时文件，隐私模式会在开始流式输出前拒绝带图请求。详见 [Qwen4 Strata 接入说明](../services/qwen4_strata/README.md)。
+
 此保证针对应用与受管组件保存会话内容；Windows 分页、休眠、崩溃转储、浏览器自身缓存和调用者的终端重定向需要独立管理。专用本机启动脚本 `scripts/run_ocr_playground.py` 也接受同一个 `--privacy-mode` 参数，仍只监听 `127.0.0.1`。
 
 两种日志独立开关。仅指定 `--no-log-file` 仍会写请求正文预览；若要同时关闭两者：

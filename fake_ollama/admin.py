@@ -920,14 +920,17 @@ def _generic_openai_client_matches(
     settings: Settings,
     target: Any,
 ) -> bool:
+    private_argv = GenericOpenAIClient.private_argv(target)
     return (
         getattr(client, "_base", None) == target.base_url.rstrip("/")
-        and getattr(client, "_auth_token", None) == target.auth_token
+        and getattr(client, "configured_auth_token", None) == target.auth_token
         and getattr(client, "_timeout", None) == settings.timeout_seconds
         and getattr(client, "_trust_env", None) == settings.use_system_proxy
         and getattr(client, "_auto_start", None) == target.auto_start
-        and getattr(client, "_start_command", None) == target.start_command
-        and getattr(client, "_start_argv", None) is None
+        and getattr(client, "_start_command", None) == (None if private_argv else target.start_command)
+        and getattr(client, "_start_argv", None) == private_argv
+        and getattr(client, "_launch_env", None) == (
+            {"FAKE_OLLAMA_STRATA_KEY": client._auth_token} if private_argv else None)
         and getattr(client, "_stop_command", None) == target.stop_command
         and getattr(client, "_manage_external_runtime", False) == target.manage_external_runtime
         and getattr(client, "_stop_timeout", None) == target.stop_timeout_seconds
@@ -935,7 +938,6 @@ def _generic_openai_client_matches(
         and getattr(client, "_startup_timeout", None) == target.startup_timeout_seconds
         and getattr(client, "_health_path", None) == target.health_path
         and getattr(client, "_cwd", None) == target.cwd
-        and getattr(client, "_launch_env", None) is None
         and getattr(client, "_max_concurrent_requests", None)
             == target.max_concurrent_requests
         and getattr(client, "_request_read_timeout_seconds", None)
@@ -1087,6 +1089,7 @@ def _prepare_pools(app, new_settings, created):
             continue
         new_generic_openai[tgt.name] = GenericOpenAIClient(
             tgt.base_url,
+            private_strata_argv=GenericOpenAIClient.private_argv(tgt),
             auth_token=tgt.auth_token,
             timeout=new_settings.timeout_seconds,
             trust_env=new_settings.use_system_proxy,
