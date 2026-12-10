@@ -8,9 +8,10 @@
     "--model", "Qwen4-35B-A3B-Balanced.strata",
     "--ple-gguf", "Qwen4-35B-A3B-PLE-Q8_0.gguf",
     "--vision", "Qwen4-35B-A3B-Vision.strata",
-    "--max-ctx", "32768",
+    "--max-ctx", "524288",
+    "--chunk", "1024",
     "--kv", "int8",
-    "--vram-reserve", "4608"
+    "--vram-reserve", "11264"
   ],
   "qwen4_mtp": "Qwen4-35B-A3B-MTP.strata",
   "qwen4_mtp_mode": "auto",

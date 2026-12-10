@@ -18,6 +18,17 @@ from fake_ollama import strata_private
 from fake_ollama.strata_private_worker import configure_environment
 
 
+def test_strata_launch_profiles_match_gateway_context_length():
+    root = Path(__file__).resolve().parents[2]
+    service = root / "services/qwen4_strata"
+    gateway = json.loads((service / "config.windows.json").read_text("utf-8"))
+    context = Settings(model_profiles=gateway["model_profiles"]).profile_for("qwen4-35b-a3b").context_length
+    assert context == 524288
+    for profile in (service / "strata-run.json", root / "fake_ollama/strata_private.json"):
+        args = json.loads(profile.read_text("utf-8"))["args"]
+        assert int(args[args.index("--max-ctx") + 1]) == context
+
+
 @pytest.fixture
 def deployment(tmp_path):
     example = Path(__file__).resolve().parents[2] / 'services/qwen4_strata/config.windows.json'

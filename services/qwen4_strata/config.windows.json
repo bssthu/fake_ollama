@@ -20,9 +20,9 @@
     {
       "model": "qwen4-35b-a3b",
       "capabilities": ["completion", "tools", "vision"],
-      "context_length": 32768,
+      "context_length": 524288,
       "estimated_vram_gb": 20,
-      "estimated_memory_gb": 32
+      "estimated_memory_gb": 44
     }
   ],
   "exposed_models": [
