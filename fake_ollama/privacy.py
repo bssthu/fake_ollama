@@ -41,11 +41,15 @@ def worker_environment(overrides=None) -> dict:
     return env
 
 
+def private_generic_argv(target):
+    from . import ninfer, strata_private
+    return strata_private.launch_argv(target) or ninfer.launch_argv(target)
+
+
 def backend_privacy_reason(source) -> str | None:
     """Fail closed for external/custom runtimes with unverified persistence."""
     from .config import GenericOpenAITarget
-    from .strata_private import launch_argv
-    if isinstance(source, GenericOpenAITarget) and launch_argv(source) is not None:
+    if isinstance(source, GenericOpenAITarget) and private_generic_argv(source) is not None:
         return None
     if type(source).__name__ != 'LlamaCppTarget':
         return '此后端的内容保存行为尚不可由本服务控制，隐私模式下不可用'

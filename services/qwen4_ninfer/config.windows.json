@@ -1,0 +1,33 @@
+{
+  "generic_openai_targets": [
+    {
+      "name": "qwen4-ninfer",
+      "base_url": "http://127.0.0.1:21495",
+      "models": [
+        {"name": "qwen4-35b-a3b-uncensored-fast"}
+      ],
+      "cwd": "J:/Projects/LLM_Models/Qwen/Qwen4-35B-A3B-Heretic-V2-NInfer",
+      "start_command": "I:/Projects/fake_ollama/.venv/Scripts/python.exe I:/Projects/fake_ollama/services/qwen4_ninfer/serve.py",
+      "stop_command": "I:/Projects/fake_ollama/.venv/Scripts/python.exe I:/Projects/fake_ollama/services/qwen4_ninfer/serve.py --stop",
+      "auto_start": true,
+      "health_path": "/health",
+      "startup_timeout_seconds": 600,
+      "stop_timeout_seconds": 60,
+      "idle_timeout_seconds": 300,
+      "max_concurrent_requests": 1,
+      "request_read_timeout_seconds": 0
+    }
+  ],
+  "model_profiles": [
+    {
+      "model": "qwen4-35b-a3b-uncensored-fast",
+      "capabilities": ["completion", "tools", "vision"],
+      "context_length": 131072,
+      "estimated_vram_gb": 18,
+      "estimated_memory_gb": 40
+    }
+  ],
+  "exposed_models": [
+    {"model": "qwen4-35b-a3b-uncensored-fast", "target": "qwen4-ninfer", "alias": "qwen4-35b-a3b-uncensored-fast"}
+  ]
+}

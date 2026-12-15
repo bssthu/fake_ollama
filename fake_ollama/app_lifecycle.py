@@ -128,7 +128,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             continue
         app.state.generic_openai_clients[tgt.name] = GenericOpenAIClient(
             tgt.base_url,
-            private_strata_argv=GenericOpenAIClient.private_argv(tgt),
+            private_argv=GenericOpenAIClient.private_argv(tgt),
             auth_token=tgt.auth_token,
             timeout=app.state.settings.timeout_seconds,
             trust_env=app.state.settings.use_system_proxy,

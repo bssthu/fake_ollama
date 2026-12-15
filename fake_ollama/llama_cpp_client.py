@@ -468,8 +468,11 @@ class LlamaCppClient:
         headers.update(outbound_cycle_headers())
         return headers
 
+    async def _terminate_owned_tree(self, process, *, timeout):
+        return await terminate_process_tree(process, timeout=timeout)
+
     async def aclose(self) -> None:
-        await runtime_ownership.close_client(self, terminate=terminate_process_tree, run_command=run_stop_command)
+        await runtime_ownership.close_client(self, terminate=self._terminate_owned_tree, run_command=run_stop_command)
 
     async def _ensure_vram(
         self, model: Optional[str], estimated_vram_gb: Optional[float]
@@ -1006,7 +1009,7 @@ class LlamaCppClient:
         return await self.stop_if_owned()
 
     async def stop_if_owned(self) -> bool:
-        return await runtime_ownership.stop_owned(self, terminate=terminate_process_tree, run_command=run_stop_command)
+        return await runtime_ownership.stop_owned(self, terminate=self._terminate_owned_tree, run_command=run_stop_command)
 
     # ------------------------------------------------------------------
     # Dashboard telemetry

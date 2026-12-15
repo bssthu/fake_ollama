@@ -294,6 +294,8 @@ Mage-VL 的安装、路径、请求大小限制及自动停机鉴权见[伴生�
 
 Qwen4-35B-A3B 可以通过 Strata 在 Windows NVIDIA 显卡上运行。网关模型 ID 为 `qwen4-35b-a3b`，首次推理时启动 Strata，支持 OpenAI Chat Completions、Anthropic Messages 和 Playground。模型目录布局与配置见 [Qwen4 Strata 接入说明](services/qwen4_strata/README.md)。
 
+Windows RTX 4090 也可以通过 [NInfer 运行 Qwen4 Heretic V2 IQ4_XS](services/qwen4_ninfer/README.md)。模型 ID 为 `qwen4-35b-a3b-uncensored-fast`，启用 DFlash2，使用 128K 上下文，启动时根据整卡显存占用调整专家缓存。普通模式和隐私模式均支持对话、工具和内嵌图片。
+
 `decision_targets` 使用独立的 `/v1/systemone` 或 `/v1/decisions` 协议，不能通过聊天端点调用。配置、原生运行时能力和生命周期边界见[决策模型说明](docs/decisions.md)；[StartLux Windows 示例](docs/decision-startlux-windows.md)和 [Laya 伴生服务](services/laya/README.md)分别说明其部署方式。
 
 #### llama_cpp_targets

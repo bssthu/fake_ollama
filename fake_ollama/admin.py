@@ -930,8 +930,8 @@ def _generic_openai_client_matches(
         and getattr(client, "_start_command", None) == (None if private_argv else target.start_command)
         and getattr(client, "_start_argv", None) == private_argv
         and getattr(client, "_launch_env", None) == (
-            {"FAKE_OLLAMA_STRATA_KEY": client._auth_token} if private_argv else None)
-        and getattr(client, "_stop_command", None) == target.stop_command
+            client.private_environment(client._auth_token) if private_argv else None)
+        and getattr(client, "_stop_command", None) == (None if private_argv else target.stop_command)
         and getattr(client, "_manage_external_runtime", False) == target.manage_external_runtime
         and getattr(client, "_stop_timeout", None) == target.stop_timeout_seconds
         and getattr(client, "_idle_timeout", None) == target.idle_timeout_seconds
@@ -1089,7 +1089,7 @@ def _prepare_pools(app, new_settings, created):
             continue
         new_generic_openai[tgt.name] = GenericOpenAIClient(
             tgt.base_url,
-            private_strata_argv=GenericOpenAIClient.private_argv(tgt),
+            private_argv=GenericOpenAIClient.private_argv(tgt),
             auth_token=tgt.auth_token,
             timeout=new_settings.timeout_seconds,
             trust_env=new_settings.use_system_proxy,
