@@ -36,7 +36,7 @@ class GenericOpenAIClient(LlamaCppClient):
 
     def __init__(self, *args, target_name: str = "generic_openai", private_argv=None, **kwargs) -> None:
         self.configured_auth_token = kwargs.get("auth_token", "")
-        self._private_ninfer = private_argv == ninfer.PRIVATE_ARGV
+        self._private_ninfer = private_argv in ninfer.PRIVATE_ARGV.values()
         if private_argv is not None:
             key = secrets.token_hex(32)
             self._admin_key = secrets.token_hex(32) if self._private_ninfer else None

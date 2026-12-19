@@ -22,20 +22,28 @@ def test_ninfer_windows_profile():
     settings = Settings(**config, api_interfaces=[{
         "name": "api", "port": 21435, "access_tokens": ["sample"], "exposed_models": exposed,
     }])
-    target, = settings.generic_openai_targets
-    args = ninfer.arguments(2048)
-    assert target.base_url == f"http://127.0.0.1:{ninfer.PORT}"
-    assert target.models[0].wire_id == args[args.index("--model-id") + 1] == ninfer.MODEL
-    assert target.stop_command == target.start_command + " --stop"
-    assert exposed == [{"target": target.name, "model": ninfer.MODEL, "alias": ninfer.MODEL}]
-    assert int(args[args.index("--max-context") + 1]) == settings.profile_for(ninfer.MODEL).context_length == 131072
-    assert args[args.index("--spec") + 1] == "dflash2"
-    assert args[args.index("--expert-residency") + 1] == "host"
+    expected = {ninfer.MODEL: 131072, ninfer.MODEL + "-256k": 262144, ninfer.MODEL + "-512k": 524288}
+    targets = settings.generic_openai_targets
+    assert {t.models[0].wire_id for t in targets} == set(expected) == set(ninfer.PROFILES)
+    assert len({t.base_url for t in targets}) == len(exposed) == len(expected)
+    for target in targets:
+        model = target.models[0].wire_id
+        args = ninfer.arguments(2048, model)
+        assert target.base_url == "http://127.0.0.1:" + args[args.index("--port") + 1]
+        assert args[args.index("--model-id") + 1] == model
+        assert target.stop_command == target.start_command + " --stop"
+        assert target.idle_timeout_seconds == 1800
+        assert {"target": target.name, "model": model, "alias": model} in exposed
+        assert int(args[args.index("--max-context") + 1]) == settings.profile_for(model).context_length == expected[model]
+        assert args[args.index("--spec") + 1] == "dflash2"
+        assert args[args.index("--expert-residency") + 1] == "host"
+        assert args[args.index("--kv-resident") + 1] == "32768"
 
 
 def test_expert_cache_shrinks_when_desktop_needs_more_vram():
     cache = ninfer.expert_cache_mib
     assert 0 < cache(6144) < cache(2048) <= cache(0)
+    assert 0 < cache(4096, ninfer.MODEL + "-512k") < cache(4096, ninfer.MODEL + "-256k") < cache(4096)
     with pytest.raises(RuntimeError, match="VRAM"):
         cache(20 * 1024)
 
@@ -43,11 +51,11 @@ def test_expert_cache_shrinks_when_desktop_needs_more_vram():
 @pytest.fixture
 def deployment(tmp_path, monkeypatch):
     config = json.loads(PROFILE.read_text("utf-8"))
-    target = config["generic_openai_targets"][0]
-    target["cwd"] = str(tmp_path)
     project = PROFILE.parents[2].as_posix()
-    for key in ("start_command", "stop_command"):
-        target[key] = target[key].replace("I:/Projects/fake_ollama", project)
+    for target in config["generic_openai_targets"]:
+        target["cwd"] = str(tmp_path)
+        for key in ("start_command", "stop_command"):
+            target[key] = target[key].replace("I:/Projects/fake_ollama", project)
     for name in (ninfer.ENGINE, ninfer.WEIGHTS, ninfer.TABLE):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -78,8 +86,14 @@ def test_runtime_integrity_and_private_environment(deployment, monkeypatch):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows RTX 4090 deployment")
 def test_private_ninfer_rejects_custom_launch(deployment):
-    target = deployment.generic_openai_targets[0]
-    assert backend_privacy_reason(target) is None
+    target, medium, large = deployment.generic_openai_targets
+    for variant in (target, medium, large):
+        assert backend_privacy_reason(variant) is None
+    assert backend_privacy_reason(medium.model_copy(update={"base_url": large.base_url}))
+    assert backend_privacy_reason(medium.model_copy(update={"models": large.models}))
+    assert backend_privacy_reason(medium.model_copy(update={
+        "start_command": target.start_command, "stop_command": target.stop_command,
+    }))
     for change in ({"start_command": "custom"}, {"stop_command": "custom"},
                    {"base_url": "http://other.invalid:21495"}, {"auto_start": False},
                    {"manage_external_runtime": True}, {"health_path": "/custom"}):
@@ -90,9 +104,10 @@ def test_private_ninfer_rejects_custom_launch(deployment):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows RTX 4090 deployment")
 @pytest.mark.parametrize("private", [True, False])
-def test_ninfer_gateway(deployment, monkeypatch, private):
+@pytest.mark.parametrize("model", ninfer.PROFILES)
+def test_ninfer_gateway(deployment, monkeypatch, private, model):
     monkeypatch.setenv(PRIVACY_MODE_ENV, "1" if private else "0")
-    target = deployment.generic_openai_targets[0]
+    target = next(t for t in deployment.generic_openai_targets if t.models[0].wire_id == model)
     app = create_app(deployment)
     with TestClient(app, base_url="http://127.0.0.1:21435", headers={"x-api-key": "sample"}) as client:
         backend = app.state.generic_openai_clients[target.name]
@@ -102,11 +117,12 @@ def test_ninfer_gateway(deployment, monkeypatch, private):
             assert backend._stop_command == target.stop_command
             assert backend._launch_env is None
             return
-        assert backend._start_argv == ninfer.PRIVATE_ARGV
+        assert backend._start_argv == ninfer.PRIVATE_ARGV[model]
         assert backend._start_command is backend._stop_command is backend._stderr_log_path() is None
         assert backend._auth_token == backend._launch_env[ninfer.KEY_ENV] != ""
         assert backend._launch_env[ninfer.ADMIN_ENV] != backend._auth_token
-        catalog = client.get("http://127.0.0.1:21431/playground/api/models").json()["models"][0]
+        models = client.get("http://127.0.0.1:21431/playground/api/models").json()["models"]
+        catalog = next(m for m in models if m["context_length"] == ninfer.PROFILES[model].context)
         assert catalog["privacy_supported"]
         assert next(op for op in catalog["operations"] if op["id"] == "chat")["accepts_images"]
 
@@ -120,7 +136,7 @@ def test_ninfer_gateway(deployment, monkeypatch, private):
 
         monkeypatch.setattr(GenericOpenAIClient, "stream_chat", stream)
         part = {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}}
-        body = {"model": ninfer.MODEL, "stream": True, "max_tokens": 32,
+        body = {"model": model, "stream": True, "max_tokens": 32,
                 "messages": [{"role": "user", "content": [part]}]}
         assert "[DONE]" in client.post("/v1/chat/completions", json=body).text
         for url in ("https://example.invalid/a.png", "file:///a.png", "relative.png", "data:image/png;base64,YQ=="):
@@ -132,3 +148,4 @@ def test_ninfer_gateway(deployment, monkeypatch, private):
         part["source"] = {"type": "url", "url": "https://example.invalid/a.png"}
         assert client.post("/v1/messages", json=body).status_code == 409
         assert len(calls) == 2
+        assert all(call["model"] == model for call in calls)
